@@ -1,0 +1,622 @@
+{
+  "ambience-loop": {
+    "category": "sfx",
+    "path": "audio/sfx/ambience-loop.mp3",
+    "tier": 1
+  },
+  "banker-calling-1": {
+    "category": "voice",
+    "path": "audio/voice/banker-calling-1.mp3",
+    "tier": 2
+  },
+  "banker-calling-2": {
+    "category": "voice",
+    "path": "audio/voice/banker-calling-2.mp3",
+    "tier": 2
+  },
+  "banker-calling-3": {
+    "category": "voice",
+    "path": "audio/voice/banker-calling-3.mp3",
+    "tier": 2
+  },
+  "big-win": {
+    "category": "sfx",
+    "path": "audio/sfx/big-win.mp3",
+    "tier": 2
+  },
+  "briefcase-open": {
+    "category": "sfx",
+    "path": "audio/sfx/briefcase-open.mp3",
+    "tier": 1
+  },
+  "button-hover": {
+    "category": "sfx",
+    "path": "audio/sfx/button-hover.mp3",
+    "tier": 1
+  },
+  "case-is-yours-01": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-01.mp3",
+    "tier": 2
+  },
+  "case-is-yours-02": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-02.mp3",
+    "tier": 2
+  },
+  "case-is-yours-03": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-03.mp3",
+    "tier": 2
+  },
+  "case-is-yours-04": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-04.mp3",
+    "tier": 2
+  },
+  "case-is-yours-05": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-05.mp3",
+    "tier": 2
+  },
+  "case-is-yours-06": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-06.mp3",
+    "tier": 2
+  },
+  "case-is-yours-07": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-07.mp3",
+    "tier": 2
+  },
+  "case-is-yours-08": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-08.mp3",
+    "tier": 2
+  },
+  "case-is-yours-09": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-09.mp3",
+    "tier": 2
+  },
+  "case-is-yours-10": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-10.mp3",
+    "tier": 2
+  },
+  "case-is-yours-11": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-11.mp3",
+    "tier": 2
+  },
+  "case-is-yours-12": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-12.mp3",
+    "tier": 2
+  },
+  "case-is-yours-13": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-13.mp3",
+    "tier": 2
+  },
+  "case-is-yours-14": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-14.mp3",
+    "tier": 2
+  },
+  "case-is-yours-15": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-15.mp3",
+    "tier": 2
+  },
+  "case-is-yours-16": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-16.mp3",
+    "tier": 2
+  },
+  "case-is-yours-17": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-17.mp3",
+    "tier": 2
+  },
+  "case-is-yours-18": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-18.mp3",
+    "tier": 2
+  },
+  "case-is-yours-19": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-19.mp3",
+    "tier": 2
+  },
+  "case-is-yours-20": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-20.mp3",
+    "tier": 2
+  },
+  "case-is-yours-21": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-21.mp3",
+    "tier": 2
+  },
+  "case-is-yours-22": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-22.mp3",
+    "tier": 2
+  },
+  "case-is-yours-23": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-23.mp3",
+    "tier": 2
+  },
+  "case-is-yours-24": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-24.mp3",
+    "tier": 2
+  },
+  "case-is-yours-25": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-25.mp3",
+    "tier": 2
+  },
+  "case-is-yours-26": {
+    "category": "voice",
+    "path": "audio/voice/case-is-yours-26.mp3",
+    "tier": 2
+  },
+  "deal-accepted": {
+    "category": "sfx",
+    "path": "audio/sfx/deal-accepted.mp3",
+    "tier": 2
+  },
+  "deal-accepted-1": {
+    "category": "voice",
+    "path": "audio/voice/deal-accepted-1.mp3",
+    "tier": 2
+  },
+  "deal-accepted-2": {
+    "category": "voice",
+    "path": "audio/voice/deal-accepted-2.mp3",
+    "tier": 2
+  },
+  "deal-accepted-3": {
+    "category": "voice",
+    "path": "audio/voice/deal-accepted-3.mp3",
+    "tier": 2
+  },
+  "drum-roll": {
+    "category": "sfx",
+    "path": "audio/sfx/drum-roll.mp3",
+    "tier": 2
+  },
+  "final-round": {
+    "category": "voice",
+    "path": "audio/voice/final-round.mp3",
+    "tier": 2
+  },
+  "high-value-reveal": {
+    "category": "sfx",
+    "path": "audio/sfx/high-value-reveal.mp3",
+    "tier": 1
+  },
+  "lets-go": {
+    "category": "voice",
+    "path": "audio/voice/lets-go.mp3",
+    "tier": 2
+  },
+  "low-value-reveal": {
+    "category": "sfx",
+    "path": "audio/sfx/low-value-reveal.mp3",
+    "tier": 1
+  },
+  "no-deal": {
+    "category": "sfx",
+    "path": "audio/sfx/no-deal.mp3",
+    "tier": 2
+  },
+  "no-deal-1": {
+    "category": "voice",
+    "path": "audio/voice/no-deal-1.mp3",
+    "tier": 2
+  },
+  "no-deal-2": {
+    "category": "voice",
+    "path": "audio/voice/no-deal-2.mp3",
+    "tier": 2
+  },
+  "no-deal-3": {
+    "category": "voice",
+    "path": "audio/voice/no-deal-3.mp3",
+    "tier": 2
+  },
+  "offer-interesting-1": {
+    "category": "voice",
+    "path": "audio/voice/offer-interesting-1.mp3",
+    "tier": 2
+  },
+  "offer-interesting-2": {
+    "category": "voice",
+    "path": "audio/voice/offer-interesting-2.mp3",
+    "tier": 2
+  },
+  "offer-strong-1": {
+    "category": "voice",
+    "path": "audio/voice/offer-strong-1.mp3",
+    "tier": 2
+  },
+  "offer-strong-2": {
+    "category": "voice",
+    "path": "audio/voice/offer-strong-2.mp3",
+    "tier": 2
+  },
+  "offer-tick": {
+    "category": "sfx",
+    "path": "audio/sfx/offer-tick.mp3",
+    "tier": 2
+  },
+  "offer-weak-1": {
+    "category": "voice",
+    "path": "audio/voice/offer-weak-1.mp3",
+    "tier": 2
+  },
+  "offer-weak-2": {
+    "category": "voice",
+    "path": "audio/voice/offer-weak-2.mp3",
+    "tier": 2
+  },
+  "open-1-case-1": {
+    "category": "voice",
+    "path": "audio/voice/open-1-case-1.mp3",
+    "tier": 2
+  },
+  "open-1-case-2": {
+    "category": "voice",
+    "path": "audio/voice/open-1-case-2.mp3",
+    "tier": 2
+  },
+  "open-1-case-3": {
+    "category": "voice",
+    "path": "audio/voice/open-1-case-3.mp3",
+    "tier": 2
+  },
+  "open-1-more-1": {
+    "category": "voice",
+    "path": "audio/voice/open-1-more-1.mp3",
+    "tier": 2
+  },
+  "open-1-more-2": {
+    "category": "voice",
+    "path": "audio/voice/open-1-more-2.mp3",
+    "tier": 2
+  },
+  "open-1-more-3": {
+    "category": "voice",
+    "path": "audio/voice/open-1-more-3.mp3",
+    "tier": 2
+  },
+  "open-2-cases-1": {
+    "category": "voice",
+    "path": "audio/voice/open-2-cases-1.mp3",
+    "tier": 2
+  },
+  "open-2-cases-2": {
+    "category": "voice",
+    "path": "audio/voice/open-2-cases-2.mp3",
+    "tier": 2
+  },
+  "open-2-cases-3": {
+    "category": "voice",
+    "path": "audio/voice/open-2-cases-3.mp3",
+    "tier": 2
+  },
+  "open-2-more-1": {
+    "category": "voice",
+    "path": "audio/voice/open-2-more-1.mp3",
+    "tier": 2
+  },
+  "open-2-more-2": {
+    "category": "voice",
+    "path": "audio/voice/open-2-more-2.mp3",
+    "tier": 2
+  },
+  "open-2-more-3": {
+    "category": "voice",
+    "path": "audio/voice/open-2-more-3.mp3",
+    "tier": 2
+  },
+  "open-3-cases-1": {
+    "category": "voice",
+    "path": "audio/voice/open-3-cases-1.mp3",
+    "tier": 2
+  },
+  "open-3-cases-2": {
+    "category": "voice",
+    "path": "audio/voice/open-3-cases-2.mp3",
+    "tier": 2
+  },
+  "open-3-cases-3": {
+    "category": "voice",
+    "path": "audio/voice/open-3-cases-3.mp3",
+    "tier": 2
+  },
+  "open-3-more-1": {
+    "category": "voice",
+    "path": "audio/voice/open-3-more-1.mp3",
+    "tier": 2
+  },
+  "open-3-more-2": {
+    "category": "voice",
+    "path": "audio/voice/open-3-more-2.mp3",
+    "tier": 2
+  },
+  "open-3-more-3": {
+    "category": "voice",
+    "path": "audio/voice/open-3-more-3.mp3",
+    "tier": 2
+  },
+  "open-4-cases-1": {
+    "category": "voice",
+    "path": "audio/voice/open-4-cases-1.mp3",
+    "tier": 2
+  },
+  "open-4-cases-2": {
+    "category": "voice",
+    "path": "audio/voice/open-4-cases-2.mp3",
+    "tier": 2
+  },
+  "open-4-cases-3": {
+    "category": "voice",
+    "path": "audio/voice/open-4-cases-3.mp3",
+    "tier": 2
+  },
+  "open-4-more-1": {
+    "category": "voice",
+    "path": "audio/voice/open-4-more-1.mp3",
+    "tier": 2
+  },
+  "open-4-more-2": {
+    "category": "voice",
+    "path": "audio/voice/open-4-more-2.mp3",
+    "tier": 2
+  },
+  "open-4-more-3": {
+    "category": "voice",
+    "path": "audio/voice/open-4-more-3.mp3",
+    "tier": 2
+  },
+  "open-5-cases-1": {
+    "category": "voice",
+    "path": "audio/voice/open-5-cases-1.mp3",
+    "tier": 2
+  },
+  "open-5-cases-2": {
+    "category": "voice",
+    "path": "audio/voice/open-5-cases-2.mp3",
+    "tier": 2
+  },
+  "open-5-cases-3": {
+    "category": "voice",
+    "path": "audio/voice/open-5-cases-3.mp3",
+    "tier": 2
+  },
+  "open-5-more-1": {
+    "category": "voice",
+    "path": "audio/voice/open-5-more-1.mp3",
+    "tier": 2
+  },
+  "open-5-more-2": {
+    "category": "voice",
+    "path": "audio/voice/open-5-more-2.mp3",
+    "tier": 2
+  },
+  "open-5-more-3": {
+    "category": "voice",
+    "path": "audio/voice/open-5-more-3.mp3",
+    "tier": 2
+  },
+  "open-6-cases-1": {
+    "category": "voice",
+    "path": "audio/voice/open-6-cases-1.mp3",
+    "tier": 2
+  },
+  "open-6-cases-2": {
+    "category": "voice",
+    "path": "audio/voice/open-6-cases-2.mp3",
+    "tier": 2
+  },
+  "open-6-cases-3": {
+    "category": "voice",
+    "path": "audio/voice/open-6-cases-3.mp3",
+    "tier": 2
+  },
+  "phone-ring": {
+    "category": "sfx",
+    "path": "audio/sfx/phone-ring.mp3",
+    "tier": 2
+  },
+  "pick-your-case": {
+    "category": "voice",
+    "path": "audio/voice/pick-your-case.mp3",
+    "tier": 1
+  },
+  "react-big-win-1": {
+    "category": "voice",
+    "path": "audio/voice/react-big-win-1.mp3",
+    "tier": 2
+  },
+  "react-big-win-2": {
+    "category": "voice",
+    "path": "audio/voice/react-big-win-2.mp3",
+    "tier": 2
+  },
+  "react-big-win-3": {
+    "category": "voice",
+    "path": "audio/voice/react-big-win-3.mp3",
+    "tier": 2
+  },
+  "react-high-1": {
+    "category": "voice",
+    "path": "audio/voice/react-high-1.mp3",
+    "tier": 2
+  },
+  "react-high-10": {
+    "category": "voice",
+    "path": "audio/voice/react-high-10.mp3",
+    "tier": 2
+  },
+  "react-high-2": {
+    "category": "voice",
+    "path": "audio/voice/react-high-2.mp3",
+    "tier": 2
+  },
+  "react-high-3": {
+    "category": "voice",
+    "path": "audio/voice/react-high-3.mp3",
+    "tier": 2
+  },
+  "react-high-4": {
+    "category": "voice",
+    "path": "audio/voice/react-high-4.mp3",
+    "tier": 2
+  },
+  "react-high-5": {
+    "category": "voice",
+    "path": "audio/voice/react-high-5.mp3",
+    "tier": 2
+  },
+  "react-high-6": {
+    "category": "voice",
+    "path": "audio/voice/react-high-6.mp3",
+    "tier": 2
+  },
+  "react-high-7": {
+    "category": "voice",
+    "path": "audio/voice/react-high-7.mp3",
+    "tier": 2
+  },
+  "react-high-8": {
+    "category": "voice",
+    "path": "audio/voice/react-high-8.mp3",
+    "tier": 2
+  },
+  "react-high-9": {
+    "category": "voice",
+    "path": "audio/voice/react-high-9.mp3",
+    "tier": 2
+  },
+  "react-low-1": {
+    "category": "voice",
+    "path": "audio/voice/react-low-1.mp3",
+    "tier": 2
+  },
+  "react-low-10": {
+    "category": "voice",
+    "path": "audio/voice/react-low-10.mp3",
+    "tier": 2
+  },
+  "react-low-2": {
+    "category": "voice",
+    "path": "audio/voice/react-low-2.mp3",
+    "tier": 2
+  },
+  "react-low-3": {
+    "category": "voice",
+    "path": "audio/voice/react-low-3.mp3",
+    "tier": 2
+  },
+  "react-low-4": {
+    "category": "voice",
+    "path": "audio/voice/react-low-4.mp3",
+    "tier": 2
+  },
+  "react-low-5": {
+    "category": "voice",
+    "path": "audio/voice/react-low-5.mp3",
+    "tier": 2
+  },
+  "react-low-6": {
+    "category": "voice",
+    "path": "audio/voice/react-low-6.mp3",
+    "tier": 2
+  },
+  "react-low-7": {
+    "category": "voice",
+    "path": "audio/voice/react-low-7.mp3",
+    "tier": 2
+  },
+  "react-low-8": {
+    "category": "voice",
+    "path": "audio/voice/react-low-8.mp3",
+    "tier": 2
+  },
+  "react-low-9": {
+    "category": "voice",
+    "path": "audio/voice/react-low-9.mp3",
+    "tier": 2
+  },
+  "react-nice-win-1": {
+    "category": "voice",
+    "path": "audio/voice/react-nice-win-1.mp3",
+    "tier": 2
+  },
+  "react-nice-win-2": {
+    "category": "voice",
+    "path": "audio/voice/react-nice-win-2.mp3",
+    "tier": 2
+  },
+  "react-nice-win-3": {
+    "category": "voice",
+    "path": "audio/voice/react-nice-win-3.mp3",
+    "tier": 2
+  },
+  "react-small-win-1": {
+    "category": "voice",
+    "path": "audio/voice/react-small-win-1.mp3",
+    "tier": 2
+  },
+  "react-small-win-2": {
+    "category": "voice",
+    "path": "audio/voice/react-small-win-2.mp3",
+    "tier": 2
+  },
+  "react-small-win-3": {
+    "category": "voice",
+    "path": "audio/voice/react-small-win-3.mp3",
+    "tier": 2
+  },
+  "small-win": {
+    "category": "sfx",
+    "path": "audio/sfx/small-win.mp3",
+    "tier": 2
+  },
+  "special-mode-million-madness": {
+    "category": "voice",
+    "path": "audio/voice/special-mode-million-madness.mp3",
+    "tier": 2
+  },
+  "special-mode-super-millions": {
+    "category": "voice",
+    "path": "audio/voice/special-mode-super-millions.mp3",
+    "tier": 2
+  },
+  "tension-swell": {
+    "category": "sfx",
+    "path": "audio/sfx/tension-swell.mp3",
+    "tier": 2
+  },
+  "title-jingle": {
+    "category": "sfx",
+    "path": "audio/sfx/title-jingle.mp3",
+    "tier": 1
+  },
+  "you-kept": {
+    "category": "voice",
+    "path": "audio/voice/you-kept.mp3",
+    "tier": 2
+  },
+  "you-swapped": {
+    "category": "voice",
+    "path": "audio/voice/you-swapped.mp3",
+    "tier": 2
+  }
+}

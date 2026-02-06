@@ -1812,11 +1812,77 @@ body {
     padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ============================================
+   LOADING SCREEN
+   ============================================ */
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  gap: 24px;
+}
+
+.loading-bar-container {
+  width: min(300px, 80vw);
+  height: 20px;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+
+.theme-classic .loading-bar-container {
+  background: rgba(255,255,255,0.1);
+  border: 2px solid rgba(255,215,0,0.3);
+}
+
+.theme-retro .loading-bar-container {
+  background: rgba(0,255,255,0.1);
+  border: 2px solid rgba(0,255,255,0.3);
+}
+
+.loading-bar {
+  height: 100%;
+  width: 0%;
+  transition: width 0.3s ease;
+  border-radius: 8px;
+}
+
+.theme-classic .loading-bar {
+  background: linear-gradient(90deg, #FFD700, #FFA500);
+}
+
+.theme-retro .loading-bar {
+  background: linear-gradient(90deg, #00FFFF, #FF00FF);
+}
+
+.loading-text {
+  font-size: clamp(0.8rem, 2vw, 1rem);
+  opacity: 0.7;
+}
+
+.theme-retro .loading-text {
+  font-family: 'Courier New', monospace;
+  color: #39FF14;
+}
 </style>
 </head>
 <body class="theme-classic">
 
 <div id="game-container">
+  <!-- Loading Screen -->
+  <div class="screen loading-screen" id="loading-screen">
+    <div class="game-logo">DEAL<span class="logo-or">or</span>NO DEAL</div>
+    <div class="loading-bar-container">
+      <div class="loading-bar" id="loading-bar"></div>
+    </div>
+    <div class="loading-text" id="loading-text">Loading audio...</div>
+  </div>
+
   <!-- Starfield for retro theme -->
   <div class="starfield" id="starfield"></div>
 
@@ -1837,7 +1903,7 @@ body {
   </div>
 
   <!-- ===== TITLE SCREEN ===== -->
-  <div class="screen title-screen" id="title-screen">
+  <div class="screen title-screen hidden" id="title-screen">
     <div class="game-logo">
       DEAL<span class="logo-or">or</span>NO DEAL
     </div>
@@ -2153,6 +2219,333 @@ const AudioEngine = (() => {
 
 
 // ============================================
+// PREMIUM AUDIO ENGINE (MP3 playback with synth fallback)
+// ============================================
+const PremiumAudio = (() => {
+  let ctx = null;
+  let masterGain = null;
+  const buffers = {};       // key → AudioBuffer
+  const activeSources = {}; // key → BufferSourceNode (for loops/stoppable)
+  let loaded = false;
+
+  function init() {
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume();
+      return;
+    }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    masterGain = ctx.createGain();
+    masterGain.gain.value = 0.7;
+    masterGain.connect(ctx.destination);
+  }
+
+  async function loadMP3(key, url) {
+    try {
+      if (!ctx) init();
+      const resp = await fetch(url);
+      if (!resp.ok) return false;
+      const arrayBuf = await resp.arrayBuffer();
+      buffers[key] = await ctx.decodeAudioData(arrayBuf);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasBuffer(key) {
+    return !!buffers[key];
+  }
+
+  function play(key, loop = false) {
+    if (!ctx || !buffers[key]) return false;
+    // Stop previous instance of this key if looping
+    if (activeSources[key]) {
+      try { activeSources[key].stop(); } catch (_) {}
+      delete activeSources[key];
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffers[key];
+    source.loop = loop;
+    source.connect(masterGain);
+    source.start(0);
+    if (loop) activeSources[key] = source;
+    source.onended = () => { if (activeSources[key] === source) delete activeSources[key]; };
+    return true;
+  }
+
+  function stop(key) {
+    if (activeSources[key]) {
+      try { activeSources[key].stop(); } catch (_) {}
+      delete activeSources[key];
+    }
+  }
+
+  function setMuted(muted) {
+    if (masterGain) masterGain.gain.value = muted ? 0 : 0.7;
+  }
+
+  function getContext() { return ctx; }
+  function getMasterGain() { return masterGain; }
+
+  return { init, loadMP3, hasBuffer, play, stop, setMuted, getContext, getMasterGain };
+})();
+
+
+// ============================================
+// VOICE ENGINE (TTS playback)
+// ============================================
+const VoiceEngine = (() => {
+  let gainNode = null;
+  let currentSource = null;
+  const buffers = {};
+  const recentPicks = {};  // pool → [last N keys]
+  const MAX_RECENT = 2;
+
+  function init() {
+    PremiumAudio.init();
+    const ctx = PremiumAudio.getContext();
+    if (!ctx) return;
+    if (gainNode) return;
+    gainNode = ctx.createGain();
+    gainNode.gain.value = 1.0;
+    gainNode.connect(ctx.destination);
+  }
+
+  async function loadMP3(key, url) {
+    try {
+      const ctx = PremiumAudio.getContext();
+      if (!ctx) return false;
+      const resp = await fetch(url);
+      if (!resp.ok) return false;
+      const arrayBuf = await resp.arrayBuffer();
+      buffers[key] = await ctx.decodeAudioData(arrayBuf);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasBuffer(key) {
+    return !!buffers[key];
+  }
+
+  function play(key) {
+    const ctx = PremiumAudio.getContext();
+    if (!ctx || !buffers[key] || !gainNode) return false;
+    stop();
+    pendingQueue = null;  // clear any queued line
+    currentSource = ctx.createBufferSource();
+    currentSource.buffer = buffers[key];
+    currentSource.connect(gainNode);
+    currentSource.start(0);
+    currentSource.onended = () => {
+      currentSource = null;
+      // Play queued line if one is waiting
+      if (pendingQueue) {
+        const next = pendingQueue;
+        pendingQueue = null;
+        play(next);
+      }
+    };
+    return true;
+  }
+
+  let pendingQueue = null;
+
+  function queue(key) {
+    if (!buffers[key]) return false;
+    if (!currentSource) {
+      // Nothing playing — play immediately
+      return play(key);
+    }
+    // Something is playing — wait for it to finish
+    pendingQueue = key;
+    return true;
+  }
+
+  function stop() {
+    pendingQueue = null;
+    if (currentSource) {
+      try { currentSource.stop(); } catch (_) {}
+      currentSource = null;
+    }
+  }
+
+  function pickRandom(pool, keys) {
+    if (!keys || keys.length === 0) return null;
+    const recent = recentPicks[pool] || [];
+    const available = keys.filter(k => !recent.includes(k) && buffers[k]);
+    const pick = available.length > 0
+      ? available[Math.floor(Math.random() * available.length)]
+      : keys.find(k => buffers[k]);
+    if (!pick) return null;
+    if (!recentPicks[pool]) recentPicks[pool] = [];
+    recentPicks[pool].push(pick);
+    if (recentPicks[pool].length > MAX_RECENT) recentPicks[pool].shift();
+    return pick;
+  }
+
+  function playRandom(pool, keys) {
+    const pick = pickRandom(pool, keys);
+    return pick ? play(pick) : false;
+  }
+
+  function queueRandom(pool, keys) {
+    const pick = pickRandom(pool, keys);
+    return pick ? queue(pick) : false;
+  }
+
+  function setMuted(muted) {
+    if (gainNode) gainNode.gain.value = muted ? 0 : 1.0;
+  }
+
+  return { init, loadMP3, hasBuffer, play, queue, stop, playRandom, queueRandom, setMuted };
+})();
+
+
+// ============================================
+// METHOD-PATCH: AudioEngine → PremiumAudio fallback
+// ============================================
+(() => {
+  // Save original synth methods
+  const origMethods = {};
+  const patchable = [
+    'briefcaseOpen', 'lowValueReveal', 'highValueReveal', 'phoneRing',
+    'offerTick', 'dealAccepted', 'noDeal', 'bigWin', 'smallWin',
+    'drumRoll', 'buttonHover', 'titleJingle', 'tensionSwell'
+  ];
+
+  // Map AudioEngine method names to manifest keys
+  const keyMap = {
+    briefcaseOpen: 'briefcase-open',
+    lowValueReveal: 'low-value-reveal',
+    highValueReveal: 'high-value-reveal',
+    phoneRing: 'phone-ring',
+    offerTick: 'offer-tick',
+    dealAccepted: 'deal-accepted',
+    noDeal: 'no-deal',
+    bigWin: 'big-win',
+    smallWin: 'small-win',
+    drumRoll: 'drum-roll',
+    buttonHover: 'button-hover',
+    titleJingle: 'title-jingle',
+    tensionSwell: 'tension-swell',
+  };
+
+  patchable.forEach(name => {
+    origMethods[name] = AudioEngine[name];
+    AudioEngine[name] = function(...args) {
+      const premiumKey = keyMap[name];
+      if (premiumKey && PremiumAudio.hasBuffer(premiumKey)) {
+        PremiumAudio.play(premiumKey);
+      } else {
+        origMethods[name](...args);
+      }
+    };
+  });
+
+  // Patch startAmbience → loop
+  const origStartAmbience = AudioEngine.startAmbience;
+  AudioEngine.startAmbience = function() {
+    if (PremiumAudio.hasBuffer('ambience-loop')) {
+      PremiumAudio.play('ambience-loop', true);
+    } else {
+      origStartAmbience();
+    }
+  };
+
+  // Patch stopAmbience
+  const origStopAmbience = AudioEngine.stopAmbience;
+  AudioEngine.stopAmbience = function() {
+    PremiumAudio.stop('ambience-loop');
+    origStopAmbience();
+  };
+
+  // Patch init
+  const origInit = AudioEngine.init;
+  AudioEngine.init = function() {
+    origInit();
+    PremiumAudio.init();
+    VoiceEngine.init();
+  };
+
+  // Patch toggleMute
+  const origToggleMute = AudioEngine.toggleMute;
+  AudioEngine.toggleMute = function() {
+    const muted = origToggleMute();
+    PremiumAudio.setMuted(muted);
+    VoiceEngine.setMuted(muted);
+    return muted;
+  };
+})();
+
+
+// ============================================
+// AUDIO PRELOADER
+// ============================================
+const AudioPreloader = (() => {
+  let manifest = null;
+
+  async function loadManifest() {
+    try {
+      const resp = await fetch('audio/manifest.json');
+      if (!resp.ok) return null;
+      return await resp.json();
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function preload(onProgress) {
+    manifest = await loadManifest();
+    if (!manifest || Object.keys(manifest).length === 0) {
+      // No manifest → skip preloading, go straight to game
+      return false;
+    }
+
+    PremiumAudio.init();
+    VoiceEngine.init();
+
+    // Split into tiers
+    const tier1 = [];
+    const tier2 = [];
+
+    for (const [key, info] of Object.entries(manifest)) {
+      if (info.tier === 1) tier1.push({ key, ...info });
+      else tier2.push({ key, ...info });
+    }
+
+    // Load tier 1 (critical) — blocks game start
+    let loaded = 0;
+    const total = tier1.length;
+
+    for (const item of tier1) {
+      const loader = item.category === 'voice' ? VoiceEngine : PremiumAudio;
+      await loader.loadMP3(item.key, item.path);
+      loaded++;
+      if (onProgress) onProgress(loaded / total);
+    }
+
+    // Load tier 2 (background) — fire and forget with stagger
+    loadTier2(tier2);
+
+    return true;
+  }
+
+  async function loadTier2(items) {
+    for (const item of items) {
+      const loader = item.category === 'voice' ? VoiceEngine : PremiumAudio;
+      loader.loadMP3(item.key, item.path);  // don't await — fire and forget
+      await new Promise(r => setTimeout(r, 50));  // 50ms stagger
+    }
+  }
+
+  return { preload };
+})();
+
+
+// ============================================
 // GAME STATE & CONFIG
 // ============================================
 const CASE_VALUES = [
@@ -2239,6 +2632,9 @@ const $ = id => document.getElementById(id);
 
 const els = {
   container: $('game-container'),
+  loadingScreen: $('loading-screen'),
+  loadingBar: $('loading-bar'),
+  loadingText: $('loading-text'),
   titleScreen: $('title-screen'),
   gameScreen: $('game-screen'),
   bankerOverlay: $('banker-overlay'),
@@ -2413,7 +2809,9 @@ function renderOfferBoard() {
 }
 
 function showScreen(screenEl) {
-  [els.titleScreen, els.gameScreen, els.gameOverScreen].forEach(s => s.classList.add('hidden'));
+  [els.loadingScreen, els.titleScreen, els.gameScreen, els.gameOverScreen].forEach(s => {
+    if (s) s.classList.add('hidden');
+  });
   screenEl.classList.remove('hidden');
 }
 
@@ -2597,6 +2995,24 @@ function checkHypotheticalRoundBoundary() {
   }
 }
 
+function calculateExpectedValue() {
+  const remaining = state.cases.filter(c => !c.opened && c.id !== state.playerCaseId);
+  if (remaining.length === 0) return 0;
+  return remaining.reduce((sum, c) => sum + c.value, 0) / remaining.length;
+}
+
+function voiceReactToOffer(offer) {
+  const ev = calculateExpectedValue();
+  const ratio = ev > 0 ? offer / ev : 0.5;
+  if (ratio >= 0.7) {
+    setTimeout(() => VoiceEngine.queueRandom('offerStrong', ['offer-strong-1','offer-strong-2']), 300);
+  } else if (ratio <= 0.35) {
+    setTimeout(() => VoiceEngine.queueRandom('offerWeak', ['offer-weak-1','offer-weak-2']), 300);
+  } else {
+    setTimeout(() => VoiceEngine.queueRandom('offerMid', ['offer-interesting-1','offer-interesting-2']), 300);
+  }
+}
+
 async function showBankerOffer() {
   const unopened = state.cases.filter(c => !c.opened && c.id !== state.playerCaseId);
   const isFinalOffer = unopened.length === 1;
@@ -2622,9 +3038,12 @@ async function showBankerOffer() {
 
     AudioEngine.phoneRing();
     AudioEngine.tensionSwell();
+    VoiceEngine.queue('final-round');
     vibrate([100, 80, 100, 80, 200]); // phone ring pattern
     await sleep(1500);
     await animateOffer(state.bankerOffer);
+    // Voice reaction to offer
+    voiceReactToOffer(state.bankerOffer);
     await sleep(800);
 
     // Now show swap or keep
@@ -2638,9 +3057,12 @@ async function showBankerOffer() {
 
     AudioEngine.phoneRing();
     AudioEngine.tensionSwell();
+    VoiceEngine.queueRandom('bankerCalling', ['banker-calling-1','banker-calling-2','banker-calling-3']);
     vibrate([100, 80, 100, 80, 200]); // phone ring pattern
     await sleep(1500);
     await animateOffer(state.bankerOffer);
+    // Voice reaction to offer
+    voiceReactToOffer(state.bankerOffer);
     els.dealButtons.classList.remove('hidden');
   }
 }
@@ -2690,6 +3112,10 @@ function showSpecialModeAnnouncement(modeKey) {
     $('special-mode-desc').textContent = mode.description;
     const overlay = $('special-mode-overlay');
     overlay.classList.remove('hidden');
+
+    // Voice announcement for special mode
+    const voiceKey = modeKey === 'millionMadness' ? 'special-mode-million-madness' : 'special-mode-super-millions';
+    VoiceEngine.queue(voiceKey);
 
     const goBtn = $('special-mode-go');
     const handler = () => {
@@ -2749,6 +3175,7 @@ async function initGame() {
 
   els.roundInfo.textContent = 'Choose your briefcase!';
   typewriterText(MESSAGES.pickYourCase);
+  VoiceEngine.queue('pick-your-case');
   els.playerCaseShowcase.classList.remove('visible');
   els.showcaseCaseNumber.textContent = '';
   els.showcaseCaseNumber.classList.remove('revealed');
@@ -2764,6 +3191,18 @@ function startRound() {
 
   els.roundInfo.textContent = `Round ${state.currentRound + 1} — Open ${state.casesToOpenThisRound} case${state.casesToOpenThisRound > 1 ? 's' : ''}`;
   typewriterText(MESSAGES.openCases(state.casesToOpenThisRound));
+
+  // Voice: "Open N cases this round!" (random variant)
+  const roundVoicePools = {
+    6: ['open-6-cases-1','open-6-cases-2','open-6-cases-3'],
+    5: ['open-5-cases-1','open-5-cases-2','open-5-cases-3'],
+    4: ['open-4-cases-1','open-4-cases-2','open-4-cases-3'],
+    3: ['open-3-cases-1','open-3-cases-2','open-3-cases-3'],
+    2: ['open-2-cases-1','open-2-cases-2','open-2-cases-3'],
+    1: ['open-1-case-1','open-1-case-2','open-1-case-3'],
+  };
+  const rvPool = roundVoicePools[state.casesToOpenThisRound];
+  if (rvPool) VoiceEngine.queueRandom('roundStart', rvPool);
 }
 
 async function onCaseClick(caseId) {
@@ -2786,6 +3225,10 @@ async function onCaseClick(caseId) {
 
     els.showcaseCaseNumber.textContent = caseId;
     setTimeout(() => els.playerCaseShowcase.classList.add('visible'), 400);
+
+    // Voice: "Case number N is yours!"
+    const caseVoiceKey = `case-is-yours-${String(caseId).padStart(2, '0')}`;
+    VoiceEngine.queue(caseVoiceKey);
 
     typewriterText(`Case #${caseId} is yours! Let the game begin!`, () => {
       state.currentRound = 0;
@@ -2829,8 +3272,12 @@ async function onCaseClick(caseId) {
       AudioEngine.highValueReveal();
       screenShake();
       vibrate(300); // strong pulse for high value
+      // Voice reaction for high value (300ms delay after SFX)
+      setTimeout(() => VoiceEngine.queueRandom('reactHigh', ['react-high-1','react-high-2','react-high-3','react-high-4','react-high-5','react-high-6','react-high-7','react-high-8','react-high-9','react-high-10']), 300);
     } else {
       AudioEngine.lowValueReveal();
+      // Voice reaction for low value (300ms delay after SFX)
+      setTimeout(() => VoiceEngine.queueRandom('reactLow', ['react-low-1','react-low-2','react-low-3','react-low-4','react-low-5','react-low-6','react-low-7','react-low-8','react-low-9','react-low-10']), 300);
     }
 
     updateValueBoard(caseData.value);
@@ -2844,6 +3291,16 @@ async function onCaseClick(caseId) {
 
     if (remaining > 0) {
       setMessage(`${formatMoney(caseData.value)} revealed! Open ${remaining} more.`);
+      // Voice: "N more to go!" — queued so it plays after the reaction finishes
+      const morePools = {
+        5: ['open-5-more-1','open-5-more-2','open-5-more-3'],
+        4: ['open-4-more-1','open-4-more-2','open-4-more-3'],
+        3: ['open-3-more-1','open-3-more-2','open-3-more-3'],
+        2: ['open-2-more-1','open-2-more-2','open-2-more-3'],
+        1: ['open-1-more-1','open-1-more-2','open-1-more-3'],
+      };
+      const mp = morePools[remaining];
+      if (mp) VoiceEngine.queueRandom('moreToGo', mp);
       state.clickLock = false;
     } else {
       // Round complete - check remaining cases
@@ -2871,6 +3328,7 @@ function vibrate(pattern) {
 
 async function onDeal() {
   AudioEngine.dealAccepted();
+  VoiceEngine.queueRandom('dealAccepted', ['deal-accepted-1','deal-accepted-2','deal-accepted-3']);
   vibrate([150, 100, 150]); // double pulse on deal
   els.bankerOverlay.classList.remove('visible');
   state.offerHistory.push({ round: state.currentRound + 1, offer: state.bankerOffer });
@@ -2885,6 +3343,7 @@ async function onDeal() {
 
 async function onNoDeal() {
   AudioEngine.noDeal();
+  VoiceEngine.queueRandom('noDeal', ['no-deal-1','no-deal-2','no-deal-3']);
   vibrate(200); // sharp buzz on no deal
   screenShake();
   els.bankerOverlay.classList.remove('visible');
@@ -2907,6 +3366,7 @@ async function onSwap() {
 
   // Reveal both cases
   AudioEngine.drumRoll(2);
+  VoiceEngine.queue('you-swapped');
   vibrate([50, 30, 80, 30, 120, 30, 200]); // building tension
   typewriterText(MESSAGES.swapped);
   await sleep(2000);
@@ -2953,6 +3413,7 @@ async function onKeep() {
   // Reveal the other remaining case first
   const lastCase = state.cases.find(c => !c.opened && c.id !== state.playerCaseId);
   AudioEngine.drumRoll(2);
+  VoiceEngine.queue('you-kept');
   vibrate([50, 30, 80, 30, 120, 30, 200]); // building tension
   typewriterText(MESSAGES.kept);
   await sleep(2000);
@@ -3094,12 +3555,15 @@ async function endGame(winnings, wasDeal = false, wasSwap = false) {
     AudioEngine.bigWin();
     vibrate([100, 50, 100, 50, 100, 50, 300]); // celebration burst
     spawnConfetti();
+    setTimeout(() => VoiceEngine.queueRandom('bigWin', ['react-big-win-1','react-big-win-2','react-big-win-3']), 1000);
   } else if (winnings < 100) {
     AudioEngine.smallWin();
     vibrate(100);
+    setTimeout(() => VoiceEngine.queueRandom('smallWin', ['react-small-win-1','react-small-win-2','react-small-win-3']), 1000);
   } else {
     AudioEngine.dealAccepted();
     vibrate([150, 100, 150]); // double pulse
+    setTimeout(() => VoiceEngine.queueRandom('niceWin', ['react-nice-win-1','react-nice-win-2','react-nice-win-3']), 1000);
   }
 
   showScreen(els.gameOverScreen);
@@ -3299,6 +3763,21 @@ document.querySelectorAll('.btn, .theme-btn').forEach(btn => {
 // INIT
 // ============================================
 setTheme(state.currentTheme);
+
+// Preload audio, then show title screen
+(async () => {
+  const hasAudio = await AudioPreloader.preload((progress) => {
+    if (els.loadingBar) els.loadingBar.style.width = (progress * 100) + '%';
+    if (els.loadingText) {
+      const pct = Math.round(progress * 100);
+      els.loadingText.textContent = pct < 100 ? `Loading audio... ${pct}%` : 'Ready!';
+    }
+  });
+
+  // Transition: hide loading, show title
+  if (els.loadingScreen) els.loadingScreen.classList.add('hidden');
+  els.titleScreen.classList.remove('hidden');
+})();
 </script>
 
 </body>
