@@ -1,0 +1,3305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deal or No Deal</title>
+<style>
+/* ============================================
+   BASE RESET & LAYOUT
+   ============================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow-x: hidden;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  user-select: none;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: background 0.5s;
+}
+
+#game-container {
+  width: 100vw; height: 100vh;
+  height: 100dvh;
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* ============================================
+   CLASSIC THEME
+   ============================================ */
+.theme-classic {
+  background: radial-gradient(ellipse at center bottom, #1a1a3e 0%, #0a0a1a 70%, #000 100%);
+  color: #fff;
+  font-family: 'Georgia', 'Times New Roman', serif;
+}
+
+.theme-classic .title-screen { background: radial-gradient(ellipse at center, #1a1a3e 0%, #000 100%); }
+
+.theme-classic .game-logo {
+  font-size: clamp(2rem, 6vw, 5rem);
+  font-weight: bold;
+  text-align: center;
+  background: linear-gradient(180deg, #FFD700 0%, #FFA500 40%, #FFD700 60%, #FFEC8B 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.5));
+  text-transform: uppercase;
+  letter-spacing: 4px;
+  line-height: 1.2;
+}
+
+.theme-classic .game-logo .logo-or {
+  font-size: 0.5em;
+  display: block;
+  letter-spacing: 8px;
+  margin: -5px 0;
+}
+
+.theme-classic .subtitle {
+  color: #ccc;
+  font-size: clamp(0.8rem, 2vw, 1.2rem);
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  text-align: center;
+  margin-top: 10px;
+}
+
+.theme-classic .briefcase {
+  width: clamp(50px, 5vw, 75px);
+  height: clamp(40px, 4vw, 60px);
+  background: linear-gradient(145deg, #FFD700, #B8860B);
+  border: 2px solid #DAA520;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: clamp(0.7rem, 1.2vw, 1rem);
+  color: #1a1a3e;
+  position: relative;
+  transition: transform 0.2s, box-shadow 0.2s, width 0.4s, margin 0.4s, opacity 0.4s;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+
+.theme-classic .briefcase::before {
+  content: '';
+  position: absolute;
+  top: -6px; left: 50%; transform: translateX(-50%);
+  width: 20px; height: 8px;
+  background: linear-gradient(145deg, #DAA520, #8B6914);
+  border-radius: 3px 3px 0 0;
+  border: 1px solid #8B6914;
+}
+
+.theme-classic .briefcase:hover:not(.opened):not(.player-case) {
+  transform: translateY(-4px) scale(1.08);
+  box-shadow: 0 8px 20px rgba(255, 215, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+
+.theme-classic .briefcase.opened {
+  background: linear-gradient(145deg, #2a2a4e, #1a1a3e);
+  border-color: rgba(255,215,0,0.25);
+  color: #FFD700;
+  cursor: default;
+  opacity: 0.7;
+  transform: scale(0.95);
+  text-shadow: 0 0 4px rgba(255,215,0,0.2);
+}
+
+.theme-classic .briefcase.player-case {
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 4px 8px rgba(0,0,0,0.4);
+  animation: classic-player-pulse 2s ease-in-out infinite;
+}
+
+@keyframes classic-player-pulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 4px 8px rgba(0,0,0,0.4); }
+  50% { box-shadow: 0 0 35px rgba(255, 215, 0, 0.9), 0 4px 8px rgba(0,0,0,0.4); }
+}
+
+.theme-classic .value-board {
+  background: linear-gradient(180deg, #0d0d2b, #1a1a3e);
+  border: 2px solid #333;
+  border-radius: 10px;
+  padding: 8px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+.theme-classic .value-item {
+  padding: 3px 10px;
+  margin: 2px 0;
+  border-radius: 4px;
+  font-size: clamp(0.6rem, 1vw, 0.85rem);
+  font-weight: bold;
+  transition: all 0.3s;
+}
+
+.theme-classic .value-item.active {
+  background: linear-gradient(90deg, rgba(255,215,0,0.15), rgba(255,215,0,0.05));
+  color: #FFD700;
+  text-shadow: 0 0 8px rgba(255,215,0,0.3);
+}
+
+.theme-classic .value-item.eliminated {
+  color: rgba(255,215,0,0.35);
+  text-decoration: line-through;
+  opacity: 0.7;
+  background: none;
+  text-shadow: none;
+}
+
+.theme-classic .value-item.low { border-left: 3px solid #4169E1; }
+.theme-classic .value-item.high { border-left: 3px solid #FFD700; }
+.theme-classic .value-item.low.eliminated { border-left-color: rgba(65,105,225,0.3); }
+.theme-classic .value-item.high.eliminated { border-left-color: rgba(255,215,0,0.3); }
+
+.theme-classic .banker-overlay {
+  background: none;
+}
+
+.theme-classic .banker-window {
+  background: radial-gradient(ellipse at top, #1a1a3e, #0a0a1a);
+  border: 3px solid #FFD700;
+  border-radius: 15px;
+  box-shadow: 0 0 60px rgba(255, 215, 0, 0.5), 0 8px 32px rgba(0,0,0,0.8);
+}
+
+.theme-classic .banker-silhouette {
+  width: 80px; height: 80px;
+  background: radial-gradient(ellipse at center, #1a1a3e, #0a0a1a);
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid rgba(255, 215, 0, 0.3);
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.15), inset 0 0 20px rgba(0,0,0,0.6);
+}
+
+/* Head silhouette */
+.theme-classic .banker-silhouette::before {
+  content: '';
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 38%;
+  height: 38%;
+  background: radial-gradient(ellipse at center, #2a2a4e, #111);
+  border-radius: 50%;
+  z-index: 1;
+  box-shadow: 0 0 8px rgba(255, 215, 0, 0.1);
+}
+
+/* Body/shoulders silhouette */
+.theme-classic .banker-silhouette::after {
+  content: '';
+  position: absolute;
+  bottom: -5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 75%;
+  height: 50%;
+  background: radial-gradient(ellipse at top center, #2a2a4e, #111);
+  border-radius: 50% 50% 0 0;
+  box-shadow: 0 -2px 8px rgba(255, 215, 0, 0.08);
+}
+
+.theme-classic .offer-amount {
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  font-weight: bold;
+  background: linear-gradient(180deg, #FFD700, #FFA500);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-align: center;
+}
+
+.theme-classic .btn {
+  padding: 12px 30px;
+  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.theme-classic .btn-deal {
+  background: linear-gradient(180deg, #FFD700, #B8860B);
+  color: #1a1a3e;
+  box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+}
+
+.theme-classic .btn-deal:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(255, 215, 0, 0.6);
+}
+
+.theme-classic .btn-no-deal {
+  background: linear-gradient(180deg, #DC143C, #8B0000);
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(220, 20, 60, 0.4);
+}
+
+.theme-classic .btn-no-deal:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(220, 20, 60, 0.6);
+}
+
+.theme-classic .btn-start {
+  background: linear-gradient(180deg, #FFD700, #B8860B);
+  color: #1a1a3e;
+  box-shadow: 0 4px 20px rgba(255, 215, 0, 0.4);
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  padding: 15px 50px;
+}
+
+.theme-classic .btn-start:hover {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 6px 30px rgba(255, 215, 0, 0.6);
+}
+
+
+.theme-classic .round-info {
+  color: #FFD700;
+  font-size: clamp(0.7rem, 1.2vw, 1rem);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.theme-classic .phone-icon { color: #FFD700; }
+
+.theme-classic .spotlight {
+  position: absolute;
+  width: 600px; height: 600px;
+  background: radial-gradient(ellipse at center, rgba(255,215,0,0.05) 0%, transparent 70%);
+  pointer-events: none;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.theme-classic .revealed-value {
+  position: absolute;
+  font-size: clamp(0.6rem, 1vw, 0.9rem);
+  font-weight: bold;
+  color: #FFD700;
+  text-shadow: 0 0 10px rgba(255,215,0,0.5);
+  pointer-events: none;
+  animation: classic-value-pop 0.5s ease-out;
+}
+
+@keyframes classic-value-pop {
+  0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+  50% { transform: scale(1.3) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.theme-classic .game-over-screen {
+  background: radial-gradient(ellipse at center, #1a1a3e, #000);
+}
+
+.theme-classic .winnings {
+  font-size: clamp(2rem, 6vw, 4rem);
+  background: linear-gradient(180deg, #FFD700, #FFA500);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: bold;
+}
+
+/* ============================================
+   RETRO THEME
+   ============================================ */
+.theme-retro {
+  background: #000;
+  color: #39FF14;
+  font-family: 'Courier New', 'Lucida Console', monospace;
+}
+
+.theme-retro::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.15) 0px,
+    rgba(0, 0, 0, 0.15) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.theme-retro .title-screen { background: #000; }
+
+.theme-retro .game-logo {
+  font-size: clamp(2rem, 6vw, 5rem);
+  font-weight: bold;
+  text-align: center;
+  color: #00FFFF;
+  text-shadow: 0 0 10px #00FFFF, 0 0 20px #00FFFF, 0 0 40px #0088FF;
+  text-transform: uppercase;
+  letter-spacing: 6px;
+  line-height: 1.2;
+  font-family: 'Courier New', monospace;
+  animation: retro-flicker 3s infinite;
+}
+
+.theme-retro .game-logo .logo-or {
+  font-size: 0.5em;
+  display: block;
+  color: #FF00FF;
+  text-shadow: 0 0 10px #FF00FF, 0 0 20px #FF00FF;
+  letter-spacing: 10px;
+  margin: -5px 0;
+}
+
+@keyframes retro-flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.8; }
+  94% { opacity: 1; }
+  96% { opacity: 0.9; }
+  97% { opacity: 1; }
+}
+
+.theme-retro .subtitle {
+  color: #39FF14;
+  font-size: clamp(0.8rem, 2vw, 1.2rem);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  text-align: center;
+  text-shadow: 0 0 5px #39FF14;
+  margin-top: 10px;
+}
+
+.theme-retro .briefcase {
+  width: clamp(50px, 5vw, 75px);
+  height: clamp(40px, 4vw, 60px);
+  background: #111;
+  border: 2px solid #00FFFF;
+  border-radius: 2px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: clamp(0.7rem, 1.2vw, 1rem);
+  color: #00FFFF;
+  position: relative;
+  transition: transform 0.15s, box-shadow 0.15s, width 0.4s, margin 0.4s, opacity 0.4s;
+  box-shadow: 0 0 8px rgba(0, 255, 255, 0.3), inset 0 0 8px rgba(0, 255, 255, 0.1);
+  font-family: 'Courier New', monospace;
+}
+
+.theme-retro .briefcase::before {
+  content: '';
+  position: absolute;
+  top: -5px; left: 50%; transform: translateX(-50%);
+  width: 18px; height: 6px;
+  background: #111;
+  border: 2px solid #00FFFF;
+  border-radius: 1px;
+}
+
+.theme-retro .briefcase:hover:not(.opened):not(.player-case) {
+  transform: scale(1.1);
+  box-shadow: 0 0 20px rgba(0, 255, 255, 0.6), inset 0 0 15px rgba(0, 255, 255, 0.2);
+  border-color: #fff;
+  color: #fff;
+}
+
+.theme-retro .briefcase.opened {
+  background: #0a0a0a;
+  border-color: rgba(0,255,255,0.2);
+  color: #39FF14;
+  cursor: default;
+  opacity: 0.65;
+  text-shadow: 0 0 4px rgba(57,255,20,0.3);
+}
+
+.theme-retro .briefcase.player-case {
+  border-color: #FF00FF;
+  color: #FF00FF;
+  box-shadow: 0 0 15px rgba(255, 0, 255, 0.5);
+  animation: retro-player-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes retro-player-pulse {
+  0%, 100% { box-shadow: 0 0 15px rgba(255, 0, 255, 0.5); }
+  50% { box-shadow: 0 0 30px rgba(255, 0, 255, 0.8); }
+}
+
+.theme-retro .value-board {
+  background: #0a0a0a;
+  border: 2px solid #333;
+  border-radius: 2px;
+  padding: 8px;
+  box-shadow: 0 0 15px rgba(0, 255, 0, 0.1);
+}
+
+.theme-retro .value-item {
+  padding: 3px 10px;
+  margin: 2px 0;
+  border-radius: 0;
+  font-size: clamp(0.6rem, 1vw, 0.85rem);
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+  transition: all 0.3s;
+}
+
+.theme-retro .value-item.active.low {
+  color: #39FF14;
+  text-shadow: 0 0 5px rgba(57, 255, 20, 0.5);
+  border-left: 3px solid #39FF14;
+}
+
+.theme-retro .value-item.active.high {
+  color: #FFFF00;
+  text-shadow: 0 0 5px rgba(255, 255, 0, 0.5);
+  border-left: 3px solid #FFFF00;
+}
+
+.theme-retro .value-item.eliminated {
+  color: rgba(57,255,20,0.3);
+  text-decoration: line-through;
+  opacity: 0.7;
+  text-shadow: none;
+  border-left: 3px solid rgba(57,255,20,0.2);
+}
+
+.theme-retro .banker-overlay {
+  background: none;
+}
+
+.theme-retro .banker-window {
+  background: #0a0a0a;
+  border: 2px solid #FF00FF;
+  border-radius: 2px;
+  box-shadow: 0 0 50px rgba(255, 0, 255, 0.5), 0 8px 32px rgba(0,0,0,0.8);
+}
+
+.theme-retro .banker-silhouette {
+  width: 80px; height: 80px;
+  margin: 0 auto 10px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Pixel head with neon eyes */
+.theme-retro .banker-silhouette::before {
+  content: '';
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 42%;
+  height: 42%;
+  border: 2px solid #FF00FF;
+  border-radius: 2px;
+  box-shadow: 0 0 10px rgba(255, 0, 255, 0.5);
+  background:
+    radial-gradient(circle at 33% 45%, #FF00FF 2.5px, transparent 2.5px),
+    radial-gradient(circle at 67% 45%, #FF00FF 2.5px, transparent 2.5px),
+    radial-gradient(circle at 50% 72%, #FF00FF 1.5px, transparent 1.5px);
+}
+
+/* Neon body/shoulders */
+.theme-retro .banker-silhouette::after {
+  content: '';
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 70%;
+  height: 38%;
+  border: 2px solid #FF00FF;
+  border-radius: 0 0 2px 2px;
+  box-shadow: 0 0 10px rgba(255, 0, 255, 0.5);
+  background:
+    linear-gradient(#FF00FF, #FF00FF) center 20%/2px 50% no-repeat;
+}
+
+.theme-retro .offer-amount {
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  font-weight: bold;
+  color: #FFFF00;
+  text-shadow: 0 0 15px #FFFF00, 0 0 30px #FF8800;
+  text-align: center;
+  font-family: 'Courier New', monospace;
+}
+
+.theme-retro .btn {
+  padding: 12px 30px;
+  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
+  font-weight: bold;
+  border: 2px solid;
+  border-radius: 0;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-family: 'Courier New', monospace;
+  background: #111;
+}
+
+.theme-retro .btn-deal {
+  border-color: #39FF14;
+  color: #39FF14;
+  box-shadow: 0 0 10px rgba(57, 255, 20, 0.3);
+}
+
+.theme-retro .btn-deal:hover {
+  background: #39FF14;
+  color: #000;
+  box-shadow: 0 0 25px rgba(57, 255, 20, 0.6);
+}
+
+.theme-retro .btn-no-deal {
+  border-color: #FF0044;
+  color: #FF0044;
+  box-shadow: 0 0 10px rgba(255, 0, 68, 0.3);
+}
+
+.theme-retro .btn-no-deal:hover {
+  background: #FF0044;
+  color: #000;
+  box-shadow: 0 0 25px rgba(255, 0, 68, 0.6);
+}
+
+.theme-retro .btn-start {
+  border-color: #00FFFF;
+  color: #00FFFF;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  padding: 15px 50px;
+  box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+}
+
+.theme-retro .btn-start:hover {
+  background: #00FFFF;
+  color: #000;
+  box-shadow: 0 0 30px rgba(0, 255, 255, 0.6);
+}
+
+
+.theme-retro .round-info {
+  color: #00FFFF;
+  font-size: clamp(0.7rem, 1.2vw, 1rem);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  text-shadow: 0 0 5px rgba(0, 255, 255, 0.3);
+  font-family: 'Courier New', monospace;
+}
+
+.theme-retro .phone-icon {
+  color: #FF00FF;
+  text-shadow: 0 0 10px #FF00FF;
+}
+
+.theme-retro .spotlight { display: none; }
+
+.theme-retro .revealed-value {
+  position: absolute;
+  font-size: clamp(0.6rem, 1vw, 0.9rem);
+  font-weight: bold;
+  color: #39FF14;
+  text-shadow: 0 0 10px #39FF14;
+  pointer-events: none;
+  font-family: 'Courier New', monospace;
+  animation: retro-value-pop 0.4s steps(4);
+}
+
+@keyframes retro-value-pop {
+  0% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(1.5); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.theme-retro .game-over-screen { background: #000; }
+
+.theme-retro .winnings {
+  font-size: clamp(2rem, 6vw, 4rem);
+  color: #FFFF00;
+  text-shadow: 0 0 20px #FFFF00, 0 0 40px #FF8800;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+}
+
+.theme-retro .screen-shake {
+  animation: retro-shake 0.3s ease-out;
+}
+
+@keyframes retro-shake {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-5px, -3px); }
+  20% { transform: translate(5px, 3px); }
+  30% { transform: translate(-3px, 5px); }
+  40% { transform: translate(3px, -5px); }
+  50% { transform: translate(-5px, 3px); }
+  60% { transform: translate(5px, -3px); }
+  70% { transform: translate(-3px, -5px); }
+  80% { transform: translate(3px, 5px); }
+  90% { transform: translate(-5px, -3px); }
+}
+
+/* Retro pixel particles */
+.theme-retro .pixel-particle {
+  position: absolute;
+  width: 4px; height: 4px;
+  pointer-events: none;
+  z-index: 100;
+}
+
+/* ============================================
+   SHARED LAYOUT STYLES
+   ============================================ */
+.screen {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.4s;
+  z-index: 1;
+}
+
+.screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Title Screen */
+.title-screen {
+  gap: 20px;
+}
+
+.theme-selector {
+  display: flex;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.theme-btn {
+  padding: 10px 25px;
+  border: 2px solid #555;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.05);
+  color: #aaa;
+  cursor: pointer;
+  font-size: clamp(0.7rem, 1.2vw, 0.95rem);
+  transition: all 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.theme-btn:hover { border-color: #888; color: #fff; }
+
+.theme-btn.active {
+  border-color: #FFD700;
+  color: #FFD700;
+  background: rgba(255, 215, 0, 0.1);
+}
+
+.theme-retro .theme-btn {
+  border-radius: 0;
+  font-family: 'Courier New', monospace;
+}
+
+.theme-retro .theme-btn.active {
+  border-color: #00FFFF;
+  color: #00FFFF;
+  background: rgba(0, 255, 255, 0.1);
+}
+
+/* Game Screen */
+.game-screen {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: 6px;
+  padding: 10px;
+  height: auto;
+  min-height: 100%;
+  width: 100%;
+}
+
+.round-info {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  text-align: center;
+  padding: 8px;
+}
+
+.ingame-logo {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  text-align: center;
+  font-size: clamp(1rem, 3vw, 2.2rem);
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  line-height: 1.1;
+  padding: 2px 0;
+}
+
+.ingame-logo .logo-or {
+  font-size: 0.5em;
+  display: block;
+  letter-spacing: 6px;
+  margin: -2px 0;
+}
+
+.theme-classic .ingame-logo {
+  background: linear-gradient(180deg, #FFD700 0%, #FFA500 40%, #FFD700 60%, #FFEC8B 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.3));
+}
+
+.theme-retro .ingame-logo {
+  color: #00FFFF;
+  text-shadow: 0 0 8px #00FFFF, 0 0 16px #0088FF;
+  font-family: 'Courier New', monospace;
+}
+
+.theme-retro .ingame-logo .logo-or {
+  color: #FF00FF;
+  text-shadow: 0 0 8px #FF00FF;
+}
+
+.value-board-left {
+  grid-row: 3;
+  grid-column: 1;
+  align-self: start;
+}
+
+.briefcase-area {
+  grid-row: 3;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 12px;
+}
+
+.value-board-right {
+  grid-row: 3;
+  grid-column: 3;
+  align-self: start;
+}
+
+.player-case-display {
+  grid-column: 1 / -1;
+  grid-row: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 10px;
+}
+
+.player-case-showcase {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.player-case-showcase.visible {
+  display: flex;
+}
+
+.player-case-showcase .showcase-label {
+  font-size: clamp(0.65rem, 1vw, 0.8rem);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  opacity: 0.7;
+}
+
+.player-case-showcase .showcase-case {
+  width: clamp(60px, 6vw, 90px);
+  height: clamp(48px, 5vw, 72px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: clamp(1rem, 1.8vw, 1.5rem);
+  position: relative;
+}
+
+.theme-classic .showcase-case {
+  background: linear-gradient(145deg, #FFD700, #B8860B);
+  border: 3px solid #FFD700;
+  border-radius: 8px;
+  color: #1a1a3e;
+  box-shadow: 0 0 25px rgba(255, 215, 0, 0.5), 0 6px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+  animation: classic-player-pulse 2s ease-in-out infinite;
+}
+
+.theme-classic .showcase-case::before {
+  content: '';
+  position: absolute;
+  top: -8px; left: 50%; transform: translateX(-50%);
+  width: 24px; height: 10px;
+  background: linear-gradient(145deg, #DAA520, #8B6914);
+  border-radius: 4px 4px 0 0;
+  border: 2px solid #8B6914;
+}
+
+.theme-classic .showcase-label { color: #FFD700; }
+
+.theme-classic .showcase-case.revealed {
+  background: linear-gradient(145deg, #333, #222);
+  border-color: #FFD700;
+  color: #FFD700;
+  font-size: clamp(0.7rem, 1.3vw, 1rem);
+  animation: classic-value-pop 0.5s ease-out;
+}
+
+.theme-retro .showcase-case {
+  background: #111;
+  border: 3px solid #FF00FF;
+  border-radius: 2px;
+  color: #FF00FF;
+  box-shadow: 0 0 20px rgba(255, 0, 255, 0.5);
+  animation: retro-player-pulse 1.5s ease-in-out infinite;
+  font-family: 'Courier New', monospace;
+}
+
+.theme-retro .showcase-case::before {
+  content: '';
+  position: absolute;
+  top: -7px; left: 50%; transform: translateX(-50%);
+  width: 20px; height: 8px;
+  background: #111;
+  border: 2px solid #FF00FF;
+  border-radius: 1px;
+}
+
+.theme-retro .showcase-case.revealed {
+  background: #000;
+  border-color: #FFFF00;
+  color: #FFFF00;
+  text-shadow: 0 0 10px #FFFF00;
+  font-size: clamp(0.7rem, 1.3vw, 1rem);
+  animation: retro-value-pop 0.4s steps(4);
+}
+
+.theme-retro .showcase-label {
+  color: #FF00FF;
+  text-shadow: 0 0 5px #FF00FF;
+  font-family: 'Courier New', monospace;
+}
+
+.chat-log {
+  grid-column: 2;
+  grid-row: 4;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 600px;
+  height: 100px;
+  overflow-y: auto;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chat-msg {
+  padding: 4px 0;
+  min-height: 1.2em;
+  line-height: 1.4;
+  flex-shrink: 0;
+  transition: opacity 0.3s;
+}
+
+.theme-classic .chat-log {
+  background: linear-gradient(180deg, rgba(26,26,62,0.95), rgba(10,10,26,0.95));
+  border: 2px solid rgba(255,215,0,0.3);
+  box-shadow: 0 0 20px rgba(0,0,0,0.5), inset 0 0 30px rgba(255,215,0,0.03);
+  border-radius: 8px;
+  font-size: clamp(0.8rem, 1.4vw, 1.1rem);
+}
+
+.theme-classic .chat-msg {
+  color: #fff;
+  font-style: italic;
+}
+
+.theme-classic .chat-log::-webkit-scrollbar { width: 6px; }
+.theme-classic .chat-log::-webkit-scrollbar-track { background: rgba(10,10,26,0.5); border-radius: 3px; }
+.theme-classic .chat-log::-webkit-scrollbar-thumb { background: rgba(255,215,0,0.3); border-radius: 3px; }
+.theme-classic .chat-log::-webkit-scrollbar-thumb:hover { background: rgba(255,215,0,0.5); }
+
+.theme-retro .chat-log {
+  background: rgba(0, 0, 0, 0.8);
+  border: 2px solid #00FFFF;
+  box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+  border-radius: 2px;
+  font-size: clamp(0.8rem, 1.4vw, 1.1rem);
+}
+
+.theme-retro .chat-msg {
+  color: #39FF14;
+  font-family: 'Courier New', monospace;
+  text-shadow: 0 0 5px rgba(57, 255, 20, 0.3);
+}
+
+.theme-retro .chat-log::-webkit-scrollbar { width: 6px; }
+.theme-retro .chat-log::-webkit-scrollbar-track { background: #000; }
+.theme-retro .chat-log::-webkit-scrollbar-thumb { background: #00FFFF; border-radius: 0; }
+.theme-retro .chat-log::-webkit-scrollbar-thumb:hover { background: #39FF14; }
+
+/* Offer Dropdown Container — fixed bottom-right */
+.offer-dropdown-container {
+  position: fixed;
+  bottom: 10px;
+  right: 10px;
+  z-index: 9999;
+  width: 210px;
+}
+
+.offer-toggle-btn {
+  display: block;
+  width: 100%;
+  padding: 6px 0;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.theme-classic .offer-toggle-btn {
+  background: #0d0d2b;
+  border: 1px solid rgba(255,215,0,0.4);
+  color: #FFD700;
+}
+
+.theme-retro .offer-toggle-btn {
+  background: #000;
+  border: 1px solid #00FFFF;
+  color: #00FFFF;
+  font-family: 'Courier New', monospace;
+  border-radius: 2px;
+}
+
+.offer-board:not(.offer-expanded) {
+  display: none !important;
+}
+
+.offer-board.offer-expanded {
+  display: block;
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  margin-bottom: 6px;
+  width: 210px;
+}
+
+/* Offer History Board */
+.offer-board {
+  width: 100%;
+}
+
+.offer-board table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.offer-board th,
+.offer-board td {
+  padding: 3px 10px;
+  text-align: center;
+  font-size: clamp(0.65rem, 1vw, 0.85rem);
+}
+
+.theme-classic .offer-board {
+  background: #0d0d2b;
+  border: 2px solid rgba(255,215,0,0.3);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.theme-classic .offer-board th {
+  color: #FFD700;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255,215,0,0.2);
+}
+
+.theme-classic .offer-board td { color: #ccc; }
+
+.theme-classic .offer-board tr.latest td {
+  color: #FFD700;
+  font-weight: bold;
+  text-shadow: 0 0 8px rgba(255,215,0,0.3);
+}
+
+.theme-retro .offer-board {
+  background: #000;
+  border: 2px solid #00FFFF;
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
+  border-radius: 2px;
+  padding: 6px 8px;
+}
+
+.theme-retro .offer-board th {
+  color: #00FFFF;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-shadow: 0 0 5px rgba(0, 255, 255, 0.3);
+  border-bottom: 1px solid #333;
+}
+
+.theme-retro .offer-board td {
+  color: #39FF14;
+  font-family: 'Courier New', monospace;
+}
+
+.theme-retro .offer-board tr.latest td {
+  color: #FFFF00;
+  font-weight: bold;
+  text-shadow: 0 0 5px rgba(255, 255, 0, 0.4);
+}
+
+.offer-board tr.hypothetical td {
+  font-style: italic;
+  opacity: 0.65;
+}
+
+.offer-board .offer-footnote {
+  font-size: 0.65rem;
+  opacity: 0.5;
+  padding: 4px 8px 0;
+  text-align: center;
+}
+
+.briefcase-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.briefcase.removing {
+  transform: scale(0);
+  opacity: 0;
+  width: 0 !important;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: transform 0.4s, opacity 0.4s, width 0.4s, margin 0.4s, padding 0.4s, border 0.4s;
+}
+
+.briefcase.removing::before {
+  display: none;
+}
+
+/* Banker Overlay — compact floating panel */
+.banker-overlay {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 400px;
+  width: 90%;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.banker-overlay.visible {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Confirm Exit Overlay */
+.confirm-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10001;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.confirm-overlay.visible {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.confirm-window {
+  padding: 24px 32px;
+  text-align: center;
+  max-width: 360px;
+  width: 85%;
+  border-radius: 12px;
+}
+
+.confirm-title {
+  font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.confirm-msg {
+  font-size: clamp(0.85rem, 1.5vw, 1rem);
+  margin-bottom: 20px;
+  opacity: 0.8;
+}
+
+.theme-classic .confirm-overlay { background: rgba(0, 0, 0, 0.85); }
+.theme-classic .confirm-window {
+  background: radial-gradient(ellipse at top, #1a1a3e, #0a0a1a);
+  border: 3px solid #FFD700;
+  box-shadow: 0 0 40px rgba(255, 215, 0, 0.3);
+}
+.theme-classic .confirm-title { color: #FFD700; }
+
+.theme-retro .confirm-overlay { background: rgba(0, 0, 0, 0.9); }
+.theme-retro .confirm-window {
+  background: #0a0a0a;
+  border: 2px solid #FF00FF;
+  box-shadow: 0 0 30px rgba(255, 0, 255, 0.3);
+  border-radius: 2px;
+}
+.theme-retro .confirm-title {
+  color: #FF00FF;
+  font-family: 'Courier New', monospace;
+  text-shadow: 0 0 8px #FF00FF;
+}
+.theme-retro .confirm-msg {
+  color: #39FF14;
+  font-family: 'Courier New', monospace;
+}
+
+.banker-window {
+  padding: 20px 28px;
+  text-align: center;
+  max-width: 380px;
+  width: 100%;
+}
+
+.banker-title {
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  margin-bottom: 15px;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+}
+
+.offer-label {
+  font-size: clamp(0.8rem, 1.3vw, 1rem);
+  margin: 15px 0 5px;
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.deal-buttons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin-top: 25px;
+}
+
+/* Phone ring animation */
+.phone-ring {
+  display: inline-block;
+  animation: phone-shake 0.5s ease-in-out infinite;
+  font-size: 2rem;
+}
+
+@keyframes phone-shake {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(15deg); }
+  30% { transform: rotate(-15deg); }
+  45% { transform: rotate(10deg); }
+  60% { transform: rotate(-10deg); }
+  75% { transform: rotate(5deg); }
+  90% { transform: rotate(-5deg); }
+}
+
+/* Game Over */
+.game-over-screen {
+  gap: 20px;
+}
+
+.game-over-title {
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  text-transform: uppercase;
+  letter-spacing: 4px;
+}
+
+.game-over-details {
+  font-size: clamp(0.8rem, 1.3vw, 1.1rem);
+  opacity: 0.8;
+  line-height: 2;
+  text-align: center;
+}
+
+/* Volume control */
+.volume-control {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 10000;
+  cursor: pointer;
+  font-size: 1.5rem;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+  background: none;
+  border: none;
+  color: inherit;
+  padding: 5px;
+}
+
+.volume-control:hover { opacity: 1; }
+
+/* Theme toggle */
+.theme-toggle {
+  position: fixed;
+  top: 10px;
+  right: 45px;
+  z-index: 10000;
+  cursor: pointer;
+  font-size: 1.5rem;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+  background: none;
+  border: none;
+  color: inherit;
+  padding: 5px;
+}
+
+.theme-toggle:hover { opacity: 1; }
+
+/* Exit to menu */
+.exit-menu-btn {
+  position: fixed;
+  top: 10px;
+  right: 80px;
+  z-index: 10000;
+  cursor: pointer;
+  font-size: 1.5rem;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+  background: none;
+  border: none;
+  color: inherit;
+  padding: 5px;
+}
+
+.exit-menu-btn:hover { opacity: 1; }
+
+/* Game over buttons */
+.game-over-buttons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  align-items: center;
+}
+
+.btn-main-menu {
+  background: transparent;
+  border: 2px solid #888;
+  color: #ccc;
+  padding: 12px 30px;
+  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
+  cursor: pointer;
+  border-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  transition: all 0.2s;
+}
+
+.btn-main-menu:hover {
+  border-color: #bbb;
+  color: #fff;
+}
+
+.theme-classic .btn-main-menu {
+  border-color: rgba(255,215,0,0.4);
+  color: #ccc;
+}
+
+.theme-classic .btn-main-menu:hover {
+  border-color: #FFD700;
+  color: #FFD700;
+}
+
+.theme-retro .btn-main-menu {
+  border-color: #555;
+  color: #00FFFF;
+  border-radius: 0;
+  font-family: 'Courier New', monospace;
+  box-shadow: 0 0 5px rgba(0, 255, 255, 0.2);
+}
+
+.theme-retro .btn-main-menu:hover {
+  border-color: #00FFFF;
+  background: #00FFFF;
+  color: #000;
+  box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+}
+
+/* Typewriter cursor */
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: currentColor;
+  margin-left: 2px;
+  animation: blink-cursor 0.7s infinite;
+  vertical-align: text-bottom;
+}
+
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Briefcase open animation */
+@keyframes briefcase-open {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.15) rotate(-3deg); }
+  60% { transform: scale(1.1) rotate(2deg); }
+  100% { transform: scale(0.9); opacity: 0.4; }
+}
+
+.briefcase.opening {
+  animation: briefcase-open 0.6s ease-out forwards;
+}
+
+/* Value flash */
+@keyframes value-flash {
+  0% { opacity: 0; transform: scale(0.5); }
+  40% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.value-flash {
+  animation: value-flash 0.5s ease-out;
+}
+
+/* Offer counting animation */
+.offer-counting {
+  animation: offer-tick 0.05s steps(1) infinite;
+}
+
+/* Swap or keep buttons area */
+.swap-buttons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.theme-classic .btn-swap {
+  background: linear-gradient(180deg, #4169E1, #1a3a8a);
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(65, 105, 225, 0.4);
+}
+
+.theme-classic .btn-swap:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(65, 105, 225, 0.6);
+}
+
+.theme-retro .btn-swap {
+  border-color: #FF00FF;
+  color: #FF00FF;
+  box-shadow: 0 0 10px rgba(255, 0, 255, 0.3);
+}
+
+.theme-retro .btn-swap:hover {
+  background: #FF00FF;
+  color: #000;
+  box-shadow: 0 0 25px rgba(255, 0, 255, 0.6);
+}
+
+.theme-classic .btn-keep {
+  background: linear-gradient(180deg, #228B22, #145214);
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(34, 139, 34, 0.4);
+}
+
+.theme-classic .btn-keep:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(34, 139, 34, 0.6);
+}
+
+.theme-retro .btn-keep {
+  border-color: #39FF14;
+  color: #39FF14;
+  box-shadow: 0 0 10px rgba(57, 255, 20, 0.3);
+}
+
+.theme-retro .btn-keep:hover {
+  background: #39FF14;
+  color: #000;
+  box-shadow: 0 0 25px rgba(57, 255, 20, 0.6);
+}
+
+/* Skip reveal button */
+.btn-skip-reveal {
+  margin-top: 10px;
+  padding: 8px 24px;
+  font-size: clamp(0.7rem, 1.2vw, 0.9rem);
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.btn-skip-reveal:hover {
+  opacity: 1;
+}
+
+.theme-classic .btn-skip-reveal {
+  background: transparent;
+  border: 1px solid rgba(255,215,0,0.4);
+  color: #FFD700;
+  border-radius: 6px;
+}
+
+.theme-classic .btn-skip-reveal:hover {
+  border-color: #FFD700;
+  box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+}
+
+.theme-retro .btn-skip-reveal {
+  background: transparent;
+  border: 1px solid rgba(0,255,255,0.4);
+  color: #00FFFF;
+  font-family: 'Courier New', monospace;
+  border-radius: 2px;
+}
+
+.theme-retro .btn-skip-reveal:hover {
+  border-color: #00FFFF;
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+}
+
+/* Starfield for retro theme */
+.starfield {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.star {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: #fff;
+  border-radius: 50%;
+  animation: twinkle var(--dur) ease-in-out infinite;
+  opacity: var(--opacity);
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: var(--opacity); }
+  50% { opacity: 0.1; }
+}
+
+/* Special Mode Overlay */
+.special-mode-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10002;
+  animation: special-mode-fade-in 0.5s ease-out;
+}
+
+@keyframes special-mode-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.special-mode-overlay.hidden {
+  display: none !important;
+}
+
+.special-mode-window {
+  padding: 30px 40px;
+  text-align: center;
+  max-width: 420px;
+  width: 85%;
+}
+
+.special-mode-title {
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  font-weight: bold;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+}
+
+.special-mode-desc {
+  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+  margin-bottom: 24px;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+.theme-classic .special-mode-overlay {
+  background: rgba(0, 0, 0, 0.9);
+}
+
+.theme-classic .special-mode-window {
+  background: radial-gradient(ellipse at top, #1a1a3e, #0a0a1a);
+  border: 3px solid #FFD700;
+  border-radius: 15px;
+  box-shadow: 0 0 60px rgba(255, 215, 0, 0.5);
+}
+
+.theme-classic .special-mode-title {
+  background: linear-gradient(180deg, #FFD700, #FFA500);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.theme-retro .special-mode-overlay {
+  background: rgba(0, 0, 0, 0.95);
+}
+
+.theme-retro .special-mode-window {
+  background: #0a0a0a;
+  border: 2px solid #FFFF00;
+  border-radius: 2px;
+  box-shadow: 0 0 50px rgba(255, 255, 0, 0.4);
+}
+
+.theme-retro .special-mode-title {
+  color: #FFFF00;
+  text-shadow: 0 0 15px #FFFF00, 0 0 30px #FF8800;
+  font-family: 'Courier New', monospace;
+}
+
+.theme-retro .special-mode-desc {
+  color: #39FF14;
+  font-family: 'Courier New', monospace;
+}
+
+/* Active special mode indicator */
+.game-screen.special-mode-active {
+  box-shadow: inset 0 0 30px rgba(255, 215, 0, 0.1);
+}
+
+.theme-retro .game-screen.special-mode-active {
+  box-shadow: inset 0 0 30px rgba(255, 255, 0, 0.08);
+}
+
+/* Confetti */
+.confetti-piece {
+  position: fixed;
+  width: 8px; height: 8px;
+  z-index: 10001;
+  pointer-events: none;
+}
+
+@keyframes confetti-fall {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+
+/* ============================================
+   RESPONSIVE: TABLET (max-width: 768px)
+   ============================================ */
+@media (max-width: 768px) {
+  .game-screen {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .chat-log {
+    height: 80px;
+  }
+
+  .briefcase-row {
+    gap: 6px;
+  }
+
+  .banker-window {
+    padding: 20px 24px;
+  }
+
+  .title-screen {
+    padding: 0 16px;
+  }
+}
+
+/* ============================================
+   RESPONSIVE: PHONE (max-width: 480px)
+   ============================================ */
+@media (max-width: 480px) {
+  .game-screen {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto auto auto auto;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .round-info {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding: 4px 115px 4px 4px;
+    font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+  }
+
+  /* Offers: slightly smaller on mobile */
+  .offer-dropdown-container {
+    width: auto;
+  }
+
+  .offer-toggle-btn {
+    padding: 5px 12px;
+    font-size: 0.65rem;
+  }
+
+  .offer-board.offer-expanded {
+    width: 190px;
+  }
+
+  .ingame-logo {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .value-board-left {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .value-board-right {
+    grid-column: 2;
+    grid-row: 3;
+    position: relative;
+  }
+
+  .briefcase-area {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .chat-log {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    height: 70px;
+  }
+
+  .player-case-display {
+    grid-column: 1 / -1;
+    grid-row: 6;
+  }
+
+  .briefcase-row {
+    gap: 4px;
+  }
+
+  .theme-classic .briefcase,
+  .theme-retro .briefcase {
+    width: clamp(42px, 12vw, 65px);
+    height: clamp(34px, 10vw, 52px);
+    font-size: clamp(0.6rem, 2.5vw, 0.85rem);
+  }
+
+  .theme-classic .subtitle,
+  .theme-retro .subtitle {
+    letter-spacing: 2px;
+  }
+
+  .banker-overlay {
+    top: auto;
+    bottom: 28%;
+    transform: translateX(-50%);
+    max-width: 70vw;
+    width: 70vw;
+  }
+
+  .banker-window {
+    padding: 12px 14px;
+    max-width: 100%;
+  }
+
+  .banker-silhouette {
+    width: 40px !important;
+    height: 40px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .banker-title {
+    font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+
+  .offer-label {
+    margin: 4px 0 2px;
+    font-size: clamp(0.6rem, 2vw, 0.75rem);
+  }
+
+  .offer-amount {
+    font-size: clamp(1.1rem, 5vw, 1.6rem) !important;
+  }
+
+  .deal-buttons, .swap-buttons {
+    margin-top: 10px;
+    gap: 10px;
+  }
+
+  .deal-buttons .btn,
+  .swap-buttons .btn {
+    padding: 7px 16px;
+    font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+  }
+
+  .value-board {
+    padding: 4px;
+  }
+
+  .value-item {
+    padding: 2px 4px;
+    font-size: clamp(0.55rem, 2vw, 0.75rem);
+  }
+
+  .player-case-display {
+    padding: 4px 6px;
+  }
+
+  .title-screen {
+    padding: 0 12px;
+  }
+
+  /* Safe area for mobile browser bars */
+  .game-screen {
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+}
+</style>
+</head>
+<body class="theme-classic">
+
+<div id="game-container">
+  <!-- Starfield for retro theme -->
+  <div class="starfield" id="starfield"></div>
+
+  <!-- Spotlight for classic theme -->
+  <div class="spotlight" id="spotlight"></div>
+
+  <!-- Volume Toggle -->
+  <button class="volume-control" id="volume-btn" title="Toggle Sound">&#x1f50a;</button>
+  <!-- Theme Toggle -->
+  <button class="theme-toggle" id="theme-toggle-btn" title="Toggle Theme">&#x1f3a8;</button>
+  <!-- Exit to Menu -->
+  <button class="exit-menu-btn" id="exit-menu-btn" title="Main Menu">&#x1f3e0;</button>
+
+  <!-- Offer History Dropdown (below navbar) -->
+  <div class="offer-dropdown-container" id="offer-dropdown">
+    <button class="offer-toggle-btn hidden" id="offer-toggle-btn">Offers ▼</button>
+    <div class="offer-board hidden" id="offer-board"></div>
+  </div>
+
+  <!-- ===== TITLE SCREEN ===== -->
+  <div class="screen title-screen" id="title-screen">
+    <div class="game-logo">
+      DEAL<span class="logo-or">or</span>NO DEAL
+    </div>
+    <div class="subtitle">The Ultimate Game of Chance</div>
+    <div class="theme-selector">
+      <button class="theme-btn active" data-theme="classic" id="btn-theme-classic">Classic</button>
+      <button class="theme-btn" data-theme="retro" id="btn-theme-retro">Retro</button>
+    </div>
+    <button class="btn btn-start" id="btn-start-game">Start Game</button>
+  </div>
+
+  <!-- ===== GAME SCREEN ===== -->
+  <div class="screen game-screen hidden" id="game-screen">
+    <div class="round-info" id="round-info">Round 1 &mdash; Pick your briefcase!</div>
+
+    <div class="ingame-logo">
+      DEAL<span class="logo-or">or</span>NO DEAL
+    </div>
+
+    <div class="value-board-left">
+      <div class="value-board" id="value-board-left"></div>
+    </div>
+
+    <div class="briefcase-area" id="briefcase-area">
+      <div class="briefcase-row" id="briefcase-row-top"></div>
+      <div class="briefcase-row" id="briefcase-row-bottom"></div>
+      <button class="btn btn-skip-reveal hidden" id="btn-skip-reveal">Skip to Results</button>
+    </div>
+
+    <div class="value-board-right">
+      <div class="value-board" id="value-board-right"></div>
+    </div>
+
+    <div class="chat-log" id="chat-log"></div>
+
+    <div class="player-case-display">
+      <div class="player-case-showcase" id="player-case-showcase">
+        <div class="showcase-label">Your Case</div>
+        <div class="showcase-case" id="showcase-case-number"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BANKER OVERLAY ===== -->
+  <div class="banker-overlay" id="banker-overlay">
+    <div class="banker-window">
+      <div class="banker-silhouette" id="banker-silhouette"></div>
+      <div class="banker-title" id="banker-title">The Banker Calls...</div>
+      <div class="offer-label">The Offer</div>
+      <div class="offer-amount" id="offer-amount">$0</div>
+      <div class="deal-buttons" id="deal-buttons">
+        <button class="btn btn-deal" id="btn-deal">Deal</button>
+        <button class="btn btn-no-deal" id="btn-no-deal">No Deal</button>
+      </div>
+      <!-- Swap area (final round) -->
+      <div class="swap-buttons hidden" id="swap-buttons">
+        <button class="btn btn-swap" id="btn-swap">Swap</button>
+        <button class="btn btn-keep" id="btn-keep">Keep</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CONFIRM EXIT OVERLAY ===== -->
+  <div class="confirm-overlay" id="confirm-exit-overlay">
+    <div class="confirm-window">
+      <div class="confirm-title">Leave Game?</div>
+      <div class="confirm-msg">Your progress will be lost.</div>
+      <div class="deal-buttons">
+        <button class="btn btn-no-deal" id="confirm-exit-cancel">Cancel</button>
+        <button class="btn btn-deal" id="confirm-exit-yes">Leave</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SPECIAL MODE ANNOUNCEMENT ===== -->
+  <div class="special-mode-overlay hidden" id="special-mode-overlay">
+    <div class="special-mode-window">
+      <div class="special-mode-title" id="special-mode-title"></div>
+      <div class="special-mode-desc" id="special-mode-desc"></div>
+      <button class="btn btn-start" id="special-mode-go">Let's Go!</button>
+    </div>
+  </div>
+
+  <!-- ===== GAME OVER SCREEN ===== -->
+  <div class="screen game-over-screen hidden" id="game-over-screen">
+    <div class="game-over-title" id="game-over-title">Game Over</div>
+    <div class="winnings" id="winnings-display">$0</div>
+    <div class="game-over-details" id="game-over-details"></div>
+    <div class="game-over-buttons">
+      <button class="btn btn-start" id="btn-play-again">Play Again</button>
+      <button class="btn btn-main-menu" id="btn-main-menu">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================
+// AUDIO ENGINE (Web Audio API)
+// ============================================
+const AudioEngine = (() => {
+  let ctx = null;
+  let muted = false;
+  let masterGain = null;
+  let ambienceOsc = null;
+  let ambienceGain = null;
+
+  function init() {
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume();
+      return;
+    }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    masterGain = ctx.createGain();
+    masterGain.gain.value = 0.5;
+    masterGain.connect(ctx.destination);
+  }
+
+  function isRetro() {
+    return document.body.classList.contains('theme-retro');
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    if (masterGain) masterGain.gain.value = muted ? 0 : 0.5;
+    return muted;
+  }
+
+  function playTone(freq, duration, type, gainVal = 0.3, delay = 0) {
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = isRetro() ? 'square' : (type || 'sine');
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    gain.gain.setValueAtTime(gainVal, ctx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(ctx.currentTime + delay);
+    osc.stop(ctx.currentTime + delay + duration);
+  }
+
+  function playNoise(duration, gainVal = 0.1, delay = 0) {
+    if (!ctx) return;
+    const bufferSize = ctx.sampleRate * duration;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(gainVal, ctx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 2000;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+    source.start(ctx.currentTime + delay);
+  }
+
+  function briefcaseOpen() {
+    init();
+    if (isRetro()) {
+      playTone(800, 0.1, 'square', 0.2);
+      playTone(400, 0.15, 'square', 0.15, 0.08);
+    } else {
+      playTone(600, 0.15, 'sine', 0.2);
+      playTone(800, 0.1, 'triangle', 0.15, 0.05);
+      playNoise(0.1, 0.08);
+    }
+  }
+
+  function lowValueReveal() {
+    init();
+    const base = isRetro() ? 'square' : 'sine';
+    playTone(523, 0.15, base, 0.25);
+    playTone(659, 0.15, base, 0.25, 0.12);
+    playTone(784, 0.2, base, 0.3, 0.24);
+  }
+
+  function highValueReveal() {
+    init();
+    const base = isRetro() ? 'square' : 'sine';
+    playTone(400, 0.3, base, 0.3);
+    playTone(300, 0.3, base, 0.25, 0.15);
+    playTone(200, 0.5, base, 0.2, 0.3);
+  }
+
+  function phoneRing() {
+    init();
+    const base = isRetro() ? 'square' : 'sine';
+    for (let i = 0; i < 6; i++) {
+      playTone(1200, 0.08, base, 0.2, i * 0.15);
+      playTone(1400, 0.08, base, 0.2, i * 0.15 + 0.08);
+    }
+  }
+
+  function offerTick() {
+    init();
+    playTone(1000, 0.03, isRetro() ? 'square' : 'sine', 0.1);
+  }
+
+  function dealAccepted() {
+    init();
+    const base = isRetro() ? 'square' : 'triangle';
+    const notes = [523, 659, 784, 1047];
+    notes.forEach((n, i) => {
+      playTone(n, 0.4, base, 0.25, i * 0.15);
+    });
+    if (!isRetro()) {
+      playTone(523, 0.8, 'sine', 0.1, 0);
+      playTone(784, 0.8, 'sine', 0.1, 0);
+    }
+  }
+
+  function noDeal() {
+    init();
+    const base = isRetro() ? 'square' : 'sawtooth';
+    playTone(300, 0.15, base, 0.3);
+    playTone(350, 0.15, base, 0.3, 0.08);
+    playTone(250, 0.3, base, 0.25, 0.16);
+  }
+
+  function bigWin() {
+    init();
+    const base = isRetro() ? 'square' : 'triangle';
+    const melody = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+    melody.forEach((n, i) => {
+      playTone(n, 0.3, base, 0.2, i * 0.1);
+    });
+    playTone(1319, 0.8, isRetro() ? 'square' : 'sine', 0.15, 0.8);
+  }
+
+  function smallWin() {
+    init();
+    const base = isRetro() ? 'square' : 'triangle';
+    playTone(250, 0.4, base, 0.25);
+    playTone(200, 0.4, base, 0.2, 0.3);
+    playTone(180, 0.6, base, 0.2, 0.6);
+  }
+
+  function drumRoll(durationSec = 2) {
+    init();
+    const steps = Math.floor(durationSec / 0.05);
+    for (let i = 0; i < steps; i++) {
+      playNoise(0.04, 0.05 + (i / steps) * 0.1, i * 0.05);
+      if (isRetro()) {
+        playTone(150 + Math.random() * 50, 0.03, 'square', 0.05, i * 0.05);
+      }
+    }
+  }
+
+  function buttonHover() {
+    init();
+    playTone(800, 0.05, isRetro() ? 'square' : 'sine', 0.08);
+  }
+
+  function titleJingle() {
+    init();
+    const base = isRetro() ? 'square' : 'triangle';
+    const melody = [392, 440, 523, 587, 659, 784, 659, 784, 1047];
+    const durations = [0.15, 0.15, 0.15, 0.15, 0.3, 0.15, 0.15, 0.15, 0.5];
+    let time = 0;
+    melody.forEach((n, i) => {
+      playTone(n, durations[i] + 0.1, base, 0.2, time);
+      time += durations[i];
+    });
+  }
+
+  function startAmbience() {
+    if (!ctx) init();
+    if (ambienceOsc) return;
+    ambienceOsc = ctx.createOscillator();
+    ambienceGain = ctx.createGain();
+    ambienceOsc.type = isRetro() ? 'square' : 'sine';
+    ambienceOsc.frequency.value = 80;
+    ambienceGain.gain.value = 0.03;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 200;
+    ambienceOsc.connect(filter);
+    filter.connect(ambienceGain);
+    ambienceGain.connect(masterGain);
+    ambienceOsc.start();
+  }
+
+  function stopAmbience() {
+    if (ambienceOsc) {
+      ambienceOsc.stop();
+      ambienceOsc = null;
+      ambienceGain = null;
+    }
+  }
+
+  function tensionSwell() {
+    if (!ambienceGain) return;
+    ambienceGain.gain.setValueAtTime(0.03, ctx.currentTime);
+    ambienceGain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 0.5);
+    ambienceGain.gain.linearRampToValueAtTime(0.03, ctx.currentTime + 1.5);
+  }
+
+  return {
+    init, toggleMute, briefcaseOpen, lowValueReveal, highValueReveal,
+    phoneRing, offerTick, dealAccepted, noDeal, bigWin, smallWin,
+    drumRoll, buttonHover, titleJingle, startAmbience, stopAmbience,
+    tensionSwell
+  };
+})();
+
+
+// ============================================
+// GAME STATE & CONFIG
+// ============================================
+const CASE_VALUES = [
+  0.01, 1, 5, 10, 25, 50, 75, 100, 200, 300, 400, 500, 750,
+  1000, 5000, 10000, 25000, 50000, 75000, 100000, 200000,
+  300000, 400000, 500000, 750000, 1000000
+];
+
+const ROUNDS = [6, 5, 4, 3, 2, 1, 1, 1, 1];
+const BANKER_MULTIPLIERS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+
+const MESSAGES = {
+  pickYourCase: "Choose your briefcase! This will be YOUR case for the game.",
+  openCases: (n) => `Open ${n} briefcase${n > 1 ? 's' : ''} this round.`,
+  bankerCalling: "The banker is calling...",
+  noDeal: "NO DEAL! The game continues!",
+  deal: "DEAL! You've accepted the banker's offer!",
+  finalRound: "Final round! You can SWAP your case or KEEP it.",
+  swapped: "You swapped! Let's see what you won...",
+  kept: "You're keeping your case! Let's see what's inside..."
+};
+
+const RETRO_BANKER_ART =
+  "  ╔══════╗\n" +
+  "  ║ ■  ■ ║\n" +
+  "  ║  ▼▼  ║\n" +
+  "  ║ ████ ║\n" +
+  "  ╚══════╝\n" +
+  "   ╔════╗\n" +
+  "  ╔╝    ╚╗\n" +
+  "  ║ BANK ║\n" +
+  "  ╚══════╝";
+
+const SPECIAL_MODES = {
+  millionMadness: {
+    name: 'Million Dollar Madness',
+    description: 'The top 5 values have ALL been replaced with $1,000,000! Can you find one?',
+    values: [
+      0.01, 1, 5, 10, 25, 50, 75, 100, 200, 300, 400, 500, 750,
+      1000, 5000, 10000, 25000, 50000, 75000, 100000, 200000,
+      1000000, 1000000, 1000000, 1000000, 1000000
+    ]
+  },
+  superMillions: {
+    name: 'Super Millions',
+    description: 'The stakes are higher than ever! Top values go up to $5,000,000!',
+    values: [
+      0.01, 1, 5, 10, 25, 50, 75, 100, 200, 300, 400, 500, 750,
+      1000, 5000, 10000, 25000, 50000, 75000, 100000, 200000,
+      500000, 1000000, 2000000, 3000000, 5000000
+    ]
+  }
+};
+
+let state = {
+  phase: 'title', // title, pickCase, playing, banker, swapOrKeep, gameOver
+  currentTheme: localStorage.getItem('dond-theme') || 'classic',
+  cases: [],          // { id, value, opened }
+  playerCaseId: null,
+  currentRound: 0,
+  casesOpenedThisRound: 0,
+  casesToOpenThisRound: 0,
+  bankerOffer: 0,
+  bestOffer: 0,
+  winnings: 0,
+  swapped: false,
+  dealTaken: false,
+  typewriterTimer: null,
+  offerHistory: [],
+  clickLock: false,
+  hypotheticalRound: 0,
+  casesOpenedInHypotheticalRound: 0,
+  dealRound: -1,
+  specialMode: null,
+  activeValues: [...CASE_VALUES],
+  forceSpecialMode: false,
+};
+
+
+// ============================================
+// DOM REFERENCES
+// ============================================
+const $ = id => document.getElementById(id);
+
+const els = {
+  container: $('game-container'),
+  titleScreen: $('title-screen'),
+  gameScreen: $('game-screen'),
+  bankerOverlay: $('banker-overlay'),
+  gameOverScreen: $('game-over-screen'),
+  roundInfo: $('round-info'),
+  briefcaseArea: $('briefcase-area'),
+  rowTop: $('briefcase-row-top'),
+  rowBottom: $('briefcase-row-bottom'),
+  boardLeft: $('value-board-left'),
+  boardRight: $('value-board-right'),
+  playerCaseShowcase: $('player-case-showcase'),
+  showcaseCaseNumber: $('showcase-case-number'),
+  chatLog: $('chat-log'),
+  offerBoard: $('offer-board'),
+  offerToggleBtn: $('offer-toggle-btn'),
+  volumeBtn: $('volume-btn'),
+  btnStart: $('btn-start-game'),
+  btnPlayAgain: $('btn-play-again'),
+  btnDeal: $('btn-deal'),
+  btnNoDeal: $('btn-no-deal'),
+  dealButtons: $('deal-buttons'),
+  swapButtons: $('swap-buttons'),
+  btnSwap: $('btn-swap'),
+  btnKeep: $('btn-keep'),
+  offerAmount: $('offer-amount'),
+  bankerTitle: $('banker-title'),
+  bankerSilhouette: $('banker-silhouette'),
+  winningsDisplay: $('winnings-display'),
+  gameOverTitle: $('game-over-title'),
+  gameOverDetails: $('game-over-details'),
+  btnMainMenu: $('btn-main-menu'),
+  themeToggleBtn: $('theme-toggle-btn'),
+  exitMenuBtn: $('exit-menu-btn'),
+  btnSkipReveal: $('btn-skip-reveal'),
+  starfield: $('starfield'),
+  spotlight: $('spotlight'),
+};
+
+
+// ============================================
+// THEME MANAGEMENT
+// ============================================
+function setTheme(theme) {
+  state.currentTheme = theme;
+  document.body.className = `theme-${theme}`;
+  localStorage.setItem('dond-theme', theme);
+
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.theme === theme);
+  });
+
+  // Starfield for retro
+  els.starfield.innerHTML = '';
+  if (theme === 'retro') {
+    for (let i = 0; i < 80; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top = Math.random() * 100 + '%';
+      star.style.setProperty('--dur', (2 + Math.random() * 4) + 's');
+      star.style.setProperty('--opacity', (0.3 + Math.random() * 0.7).toFixed(2));
+      els.starfield.appendChild(star);
+    }
+  }
+}
+
+$('btn-theme-classic').addEventListener('click', () => setTheme('classic'));
+$('btn-theme-retro').addEventListener('click', () => setTheme('retro'));
+
+
+// ============================================
+// UTILITY FUNCTIONS
+// ============================================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function formatMoney(val) {
+  if (val >= 1) {
+    return '$' + val.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  }
+  return '$' + val.toFixed(2);
+}
+
+function typewriterText(text, callback) {
+  if (state.typewriterTimer) clearInterval(state.typewriterTimer);
+  const msg = document.createElement('div');
+  msg.className = 'chat-msg';
+  els.chatLog.appendChild(msg);
+  fadeChatMessages();
+
+  let i = 0;
+  const span = document.createElement('span');
+  const cursor = document.createElement('span');
+  cursor.className = 'typewriter-cursor';
+  msg.appendChild(span);
+  msg.appendChild(cursor);
+  els.chatLog.scrollTop = els.chatLog.scrollHeight;
+
+  state.typewriterTimer = setInterval(() => {
+    if (i < text.length) {
+      span.textContent += text[i];
+      i++;
+      els.chatLog.scrollTop = els.chatLog.scrollHeight;
+    } else {
+      clearInterval(state.typewriterTimer);
+      state.typewriterTimer = null;
+      cursor.remove();
+      if (callback) setTimeout(callback, 300);
+    }
+  }, 30);
+}
+
+function setMessage(text) {
+  if (state.typewriterTimer) clearInterval(state.typewriterTimer);
+  const msg = document.createElement('div');
+  msg.className = 'chat-msg';
+  msg.textContent = text;
+  els.chatLog.appendChild(msg);
+  els.chatLog.scrollTop = els.chatLog.scrollHeight;
+  fadeChatMessages();
+}
+
+function clearChatLog() {
+  els.chatLog.innerHTML = '';
+}
+
+function fadeChatMessages() {
+  // No-op: all messages now display at full solid opacity
+}
+
+function revealPlayerCase() {
+  const playerCase = state.cases.find(c => c.id === state.playerCaseId);
+  if (!playerCase) return;
+  els.showcaseCaseNumber.textContent = formatMoney(playerCase.value);
+  els.showcaseCaseNumber.classList.add('revealed');
+  if (playerCase.value >= 1000) {
+    AudioEngine.highValueReveal();
+    screenShake();
+  } else {
+    AudioEngine.lowValueReveal();
+  }
+}
+
+function renderOfferBoard() {
+  if (state.offerHistory.length === 0) {
+    els.offerBoard.classList.add('hidden');
+    els.offerToggleBtn.classList.add('hidden');
+    return;
+  }
+  els.offerBoard.classList.remove('hidden');
+  els.offerToggleBtn.classList.remove('hidden');
+  let hasHypothetical = false;
+  let html = '<table><tr><th>Round</th><th>Offer</th></tr>';
+  state.offerHistory.forEach((entry, i) => {
+    const isLatest = i === state.offerHistory.length - 1;
+    const isHypo = entry.hypothetical;
+    if (isHypo) hasHypothetical = true;
+    const classes = [isLatest ? 'latest' : '', isHypo ? 'hypothetical' : ''].filter(Boolean).join(' ');
+    html += `<tr class="${classes}"><td>${entry.round}</td><td>${formatMoney(entry.offer)}${isHypo ? '*' : ''}</td></tr>`;
+  });
+  html += '</table>';
+  if (hasHypothetical) {
+    html += '<div class="offer-footnote">* hypothetical offer</div>';
+  }
+  els.offerBoard.innerHTML = html;
+}
+
+function showScreen(screenEl) {
+  [els.titleScreen, els.gameScreen, els.gameOverScreen].forEach(s => s.classList.add('hidden'));
+  screenEl.classList.remove('hidden');
+}
+
+
+// ============================================
+// VALUE BOARD
+// ============================================
+function renderValueBoards() {
+  els.boardLeft.innerHTML = '<div class="value-board" id="vb-left"></div>';
+  els.boardRight.innerHTML = '<div class="value-board" id="vb-right"></div>';
+
+  const left = $('vb-left');
+  const right = $('vb-right');
+
+  // Every value gets its own row (26 total), split 13 left / 13 right
+  const sorted = [...state.activeValues].sort((a, b) => a - b);
+  const half = Math.ceil(sorted.length / 2);
+
+  sorted.forEach((val, i) => {
+    const div = document.createElement('div');
+    div.className = 'value-item active ' + (i < half ? 'low' : 'high');
+    div.dataset.value = val;
+    div.textContent = formatMoney(val);
+
+    if (i < half) left.appendChild(div);
+    else right.appendChild(div);
+  });
+}
+
+function updateValueBoard(eliminatedValue) {
+  // Find the first active (non-eliminated) item matching this value
+  const items = document.querySelectorAll('.value-item.active');
+  for (const item of items) {
+    if (parseFloat(item.dataset.value) === eliminatedValue) {
+      item.classList.remove('active');
+      item.classList.add('eliminated', 'value-flash');
+      break;
+    }
+  }
+}
+
+
+// ============================================
+// BRIEFCASES
+// ============================================
+function renderBriefcases() {
+  els.rowTop.innerHTML = '';
+  els.rowBottom.innerHTML = '';
+
+  state.cases.forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'briefcase';
+    div.dataset.caseId = c.id;
+    div.textContent = c.id;
+
+    div.addEventListener('click', () => onCaseClick(c.id));
+
+    // Hover sound
+    div.addEventListener('mouseenter', () => {
+      if (!c.opened && c.id !== state.playerCaseId) {
+        AudioEngine.buttonHover();
+      }
+    });
+
+    if (i < 13) els.rowTop.appendChild(div);
+    else els.rowBottom.appendChild(div);
+  });
+}
+
+function getCaseEl(id) {
+  return document.querySelector(`.briefcase[data-case-id="${id}"]`);
+}
+
+function removeBriefcaseFromGrid(caseId) {
+  const el = getCaseEl(caseId);
+  if (!el) return;
+  el.classList.add('removing');
+  setTimeout(() => {
+    el.remove();
+    rebalanceBriefcaseRows();
+  }, 400);
+}
+
+function rebalanceBriefcaseRows() {
+  const remaining = Array.from(document.querySelectorAll('.briefcase:not(.removing)'));
+  const half = Math.ceil(remaining.length / 2);
+  els.rowTop.innerHTML = '';
+  els.rowBottom.innerHTML = '';
+  remaining.forEach((el, i) => {
+    if (i < half) els.rowTop.appendChild(el);
+    else els.rowBottom.appendChild(el);
+  });
+}
+
+function spawnPixelParticles(el) {
+  if (state.currentTheme !== 'retro') return;
+  const rect = el.getBoundingClientRect();
+  const colors = ['#00FFFF', '#FF00FF', '#39FF14', '#FFFF00', '#FF0044'];
+
+  for (let i = 0; i < 12; i++) {
+    const particle = document.createElement('div');
+    particle.className = 'pixel-particle';
+    particle.style.left = rect.left + rect.width / 2 + 'px';
+    particle.style.top = rect.top + rect.height / 2 + 'px';
+    particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+
+    const angle = (Math.PI * 2 * i) / 12;
+    const dist = 30 + Math.random() * 40;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+
+    document.body.appendChild(particle);
+
+    particle.animate([
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0)`, opacity: 0 }
+    ], { duration: 400, easing: 'ease-out' });
+
+    setTimeout(() => particle.remove(), 400);
+  }
+}
+
+function screenShake() {
+  if (state.currentTheme !== 'retro') return;
+  els.container.classList.add('screen-shake');
+  setTimeout(() => els.container.classList.remove('screen-shake'), 300);
+}
+
+
+// ============================================
+// BANKER LOGIC
+// ============================================
+function roundOffer(raw) {
+  if (raw >= 1000000) return Math.round(raw / 100000) * 100000;
+  if (raw >= 100000) return Math.round(raw / 10000) * 10000;
+  if (raw >= 10000) return Math.round(raw / 1000) * 1000;
+  if (raw >= 1000) return Math.round(raw / 500) * 500;
+  if (raw >= 100) return Math.round(raw / 50) * 50;
+  if (raw >= 10) return Math.round(raw / 5) * 5;
+  return Math.round(raw);
+}
+
+function calculateBankerOffer() {
+  const remaining = state.cases.filter(c => !c.opened && c.id !== state.playerCaseId);
+  if (remaining.length === 0) return 0;
+
+  const expectedValue = remaining.reduce((sum, c) => sum + c.value, 0) / remaining.length;
+  const multiplier = BANKER_MULTIPLIERS[Math.min(state.currentRound, BANKER_MULTIPLIERS.length - 1)];
+  const variance = 0.95 + Math.random() * 0.1; // +/- 5%
+  const offer = expectedValue * multiplier * variance;
+
+  return Math.max(1, roundOffer(offer));
+}
+
+function calculateHypotheticalOffer(roundIndex) {
+  const remaining = state.cases.filter(c => !c.opened && c.id !== state.playerCaseId);
+  if (remaining.length === 0) return 0;
+  const expectedValue = remaining.reduce((sum, c) => sum + c.value, 0) / remaining.length;
+  const multiplier = BANKER_MULTIPLIERS[Math.min(roundIndex, BANKER_MULTIPLIERS.length - 1)];
+  return Math.max(1, roundOffer(expectedValue * multiplier));
+}
+
+function checkHypotheticalRoundBoundary() {
+  if (state.dealRound < 0 || state.hypotheticalRound >= ROUNDS.length) return;
+
+  state.casesOpenedInHypotheticalRound++;
+  const casesNeeded = ROUNDS[state.hypotheticalRound];
+
+  if (state.casesOpenedInHypotheticalRound >= casesNeeded) {
+    const hypoOffer = calculateHypotheticalOffer(state.hypotheticalRound);
+    state.offerHistory.push({
+      round: state.hypotheticalRound + 1,
+      offer: hypoOffer,
+      hypothetical: true
+    });
+    renderOfferBoard();
+    setMessage(`Hypothetical Round ${state.hypotheticalRound + 1} offer: ${formatMoney(hypoOffer)}*`);
+
+    state.hypotheticalRound++;
+    state.casesOpenedInHypotheticalRound = 0;
+  }
+}
+
+async function showBankerOffer() {
+  const unopened = state.cases.filter(c => !c.opened && c.id !== state.playerCaseId);
+  const isFinalOffer = unopened.length === 1;
+
+  state.phase = isFinalOffer ? 'swapOrKeep' : 'banker';
+  state.bankerOffer = calculateBankerOffer();
+  if (state.bankerOffer > state.bestOffer) state.bestOffer = state.bankerOffer;
+
+  // Hide all buttons before overlay appears
+  els.dealButtons.classList.add('hidden');
+  els.swapButtons.classList.add('hidden');
+
+  // Show overlay
+  els.bankerOverlay.classList.add('visible');
+  els.offerAmount.textContent = '$0';
+
+  // Banker appearance — retro uses CSS-only icon, classic uses CSS pseudo-elements
+  els.bankerSilhouette.textContent = '';
+
+  if (isFinalOffer) {
+    // Final round: show offer then swap/keep
+    els.bankerTitle.textContent = 'Final Offer!';
+
+    AudioEngine.phoneRing();
+    AudioEngine.tensionSwell();
+    vibrate([100, 80, 100, 80, 200]); // phone ring pattern
+    await sleep(1500);
+    await animateOffer(state.bankerOffer);
+    await sleep(800);
+
+    // Now show swap or keep
+    const lastCase = unopened[0];
+    els.bankerTitle.textContent = `Swap Case ${state.playerCaseId} for Case ${lastCase.id}?`;
+    els.offerAmount.textContent = 'SWAP or KEEP?';
+    els.swapButtons.classList.remove('hidden');
+  } else {
+    // Normal round: deal or no deal
+    els.bankerTitle.textContent = 'The Banker Calls...';
+
+    AudioEngine.phoneRing();
+    AudioEngine.tensionSwell();
+    vibrate([100, 80, 100, 80, 200]); // phone ring pattern
+    await sleep(1500);
+    await animateOffer(state.bankerOffer);
+    els.dealButtons.classList.remove('hidden');
+  }
+}
+
+async function animateOffer(target) {
+  const steps = 30;
+  const stepTime = 40;
+
+  for (let i = 0; i <= steps; i++) {
+    const current = Math.round((target * i) / steps);
+    els.offerAmount.textContent = formatMoney(current);
+    if (i < steps) AudioEngine.offerTick();
+    await sleep(stepTime);
+  }
+  els.offerAmount.textContent = formatMoney(target);
+}
+
+// ============================================
+// GAME FLOW
+// ============================================
+function determineSpecialMode() {
+  const modeKeys = Object.keys(SPECIAL_MODES);
+
+  // Easter egg override
+  if (state.forceSpecialMode) {
+    state.forceSpecialMode = false;
+    return modeKeys[Math.floor(Math.random() * modeKeys.length)];
+  }
+
+  const key = 'dond-games-since-special';
+  let gamesSince = parseInt(localStorage.getItem(key) || '0', 10);
+  const roll = Math.random();
+
+  if (roll < 0.05 || gamesSince >= 19) {
+    localStorage.setItem(key, '0');
+    return modeKeys[Math.floor(Math.random() * modeKeys.length)];
+  }
+
+  localStorage.setItem(key, String(gamesSince + 1));
+  return null;
+}
+
+function showSpecialModeAnnouncement(modeKey) {
+  return new Promise(resolve => {
+    const mode = SPECIAL_MODES[modeKey];
+    $('special-mode-title').textContent = mode.name;
+    $('special-mode-desc').textContent = mode.description;
+    const overlay = $('special-mode-overlay');
+    overlay.classList.remove('hidden');
+
+    const goBtn = $('special-mode-go');
+    const handler = () => {
+      goBtn.removeEventListener('click', handler);
+      overlay.classList.add('hidden');
+      resolve();
+    };
+    goBtn.addEventListener('click', handler);
+  });
+}
+
+async function initGame() {
+  const modeKey = determineSpecialMode();
+  state.specialMode = modeKey;
+  const values = modeKey ? SPECIAL_MODES[modeKey].values : CASE_VALUES;
+  state.activeValues = [...values];
+
+  const shuffledValues = shuffle(values);
+  state.cases = shuffledValues.map((val, i) => ({
+    id: i + 1,
+    value: val,
+    opened: false
+  }));
+  state.playerCaseId = null;
+  state.currentRound = 0;
+  state.casesOpenedThisRound = 0;
+  state.casesToOpenThisRound = 0;
+  state.bankerOffer = 0;
+  state.bestOffer = 0;
+  state.winnings = 0;
+  state.swapped = false;
+  state.dealTaken = false;
+  state.offerHistory = [];
+  state.clickLock = false;
+  state.hypotheticalRound = 0;
+  state.casesOpenedInHypotheticalRound = 0;
+  state.dealRound = -1;
+  state.phase = 'pickCase';
+
+  renderValueBoards();
+  renderBriefcases();
+  showScreen(els.gameScreen);
+  els.bankerOverlay.classList.remove('visible');
+  clearChatLog();
+  els.offerBoard.classList.remove('offer-expanded');
+  els.offerToggleBtn.textContent = 'Offers ▼';
+  els.btnSkipReveal.classList.add('hidden');
+  renderOfferBoard();
+
+  // Show special mode announcement if applicable
+  if (modeKey) {
+    els.gameScreen.classList.add('special-mode-active');
+    await showSpecialModeAnnouncement(modeKey);
+  } else {
+    els.gameScreen.classList.remove('special-mode-active');
+  }
+
+  els.roundInfo.textContent = 'Choose your briefcase!';
+  typewriterText(MESSAGES.pickYourCase);
+  els.playerCaseShowcase.classList.remove('visible');
+  els.showcaseCaseNumber.textContent = '';
+  els.showcaseCaseNumber.classList.remove('revealed');
+
+  AudioEngine.startAmbience();
+}
+
+function startRound() {
+  state.casesToOpenThisRound = ROUNDS[state.currentRound];
+  state.casesOpenedThisRound = 0;
+  state.phase = 'playing';
+  state.clickLock = false;
+
+  els.roundInfo.textContent = `Round ${state.currentRound + 1} — Open ${state.casesToOpenThisRound} case${state.casesToOpenThisRound > 1 ? 's' : ''}`;
+  typewriterText(MESSAGES.openCases(state.casesToOpenThisRound));
+}
+
+async function onCaseClick(caseId) {
+  const caseData = state.cases.find(c => c.id === caseId);
+  if (!caseData || caseData.opened) return;
+  if (state.clickLock) return;
+
+  // Phase: pick your case
+  if (state.phase === 'pickCase') {
+    state.clickLock = true;
+    state.playerCaseId = caseId;
+    AudioEngine.briefcaseOpen();
+
+    // Remove from lineup and show in showcase
+    const el = getCaseEl(caseId);
+    el.style.transition = 'transform 0.4s, opacity 0.4s';
+    el.style.transform = 'scale(0)';
+    el.style.opacity = '0';
+    setTimeout(() => el.style.display = 'none', 400);
+
+    els.showcaseCaseNumber.textContent = caseId;
+    setTimeout(() => els.playerCaseShowcase.classList.add('visible'), 400);
+
+    typewriterText(`Case #${caseId} is yours! Let the game begin!`, () => {
+      state.currentRound = 0;
+      state.clickLock = false;
+      startRound();
+    });
+    return;
+  }
+
+  // Phase: reveal - open remaining cases after deal
+  if (state.phase === 'reveal') {
+    if (caseId === state.playerCaseId) return;
+    state.clickLock = true;
+    await revealCase(caseId);
+    state.clickLock = false;
+    return;
+  }
+
+  // Phase: playing - open cases
+  if (state.phase === 'playing') {
+    if (caseId === state.playerCaseId) return;
+    if (state.casesOpenedThisRound >= state.casesToOpenThisRound) return;
+
+    state.clickLock = true;
+    caseData.opened = true;
+    state.casesOpenedThisRound++;
+
+    const el = getCaseEl(caseId);
+    el.classList.add('opening');
+    AudioEngine.briefcaseOpen();
+    vibrate(50); // light tap on case open
+    spawnPixelParticles(el);
+
+    await sleep(300);
+    el.classList.remove('opening');
+    el.classList.add('opened');
+
+    // Show value
+    const isHighValue = caseData.value >= 1000;
+    if (isHighValue) {
+      AudioEngine.highValueReveal();
+      screenShake();
+      vibrate(300); // strong pulse for high value
+    } else {
+      AudioEngine.lowValueReveal();
+    }
+
+    updateValueBoard(caseData.value);
+    el.textContent = formatMoney(caseData.value);
+    el.style.fontSize = 'clamp(0.5rem, 0.8vw, 0.7rem)';
+
+    // Remove briefcase from grid after brief value display
+    setTimeout(() => removeBriefcaseFromGrid(caseId), 800);
+
+    const remaining = state.casesToOpenThisRound - state.casesOpenedThisRound;
+
+    if (remaining > 0) {
+      setMessage(`${formatMoney(caseData.value)} revealed! Open ${remaining} more.`);
+      state.clickLock = false;
+    } else {
+      // Round complete - check remaining cases
+      const unopened = state.cases.filter(c => !c.opened && c.id !== state.playerCaseId);
+
+      if (unopened.length === 0) {
+        endGame(state.cases.find(c => c.id === state.playerCaseId).value);
+      } else {
+        // Always show banker offer at end of round
+        setMessage(MESSAGES.bankerCalling);
+        await sleep(1000);
+        showBankerOffer();
+      }
+      // Lock stays on — banker overlay or game over takes control
+    }
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Haptic feedback — graceful no-op on unsupported devices
+function vibrate(pattern) {
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+async function onDeal() {
+  AudioEngine.dealAccepted();
+  vibrate([150, 100, 150]); // double pulse on deal
+  els.bankerOverlay.classList.remove('visible');
+  state.offerHistory.push({ round: state.currentRound + 1, offer: state.bankerOffer });
+  renderOfferBoard();
+  state.winnings = state.bankerOffer;
+  state.dealTaken = true;
+  state.swapped = false;
+  state.dealRound = state.currentRound;
+  await sleep(500);
+  startRevealPhase();
+}
+
+async function onNoDeal() {
+  AudioEngine.noDeal();
+  vibrate(200); // sharp buzz on no deal
+  screenShake();
+  els.bankerOverlay.classList.remove('visible');
+  state.offerHistory.push({ round: state.currentRound + 1, offer: state.bankerOffer });
+  renderOfferBoard();
+
+  state.currentRound++;
+  typewriterText(MESSAGES.noDeal, () => startRound());
+}
+
+async function onSwap() {
+  state.swapped = true;
+  state.dealTaken = false;
+  els.bankerOverlay.classList.remove('visible');
+  state.offerHistory.push({ round: state.currentRound + 1, offer: state.bankerOffer });
+  renderOfferBoard();
+
+  const lastCase = state.cases.find(c => !c.opened && c.id !== state.playerCaseId);
+  state.winnings = lastCase.value;
+
+  // Reveal both cases
+  AudioEngine.drumRoll(2);
+  vibrate([50, 30, 80, 30, 120, 30, 200]); // building tension
+  typewriterText(MESSAGES.swapped);
+  await sleep(2000);
+
+  // Reveal the other case (the one they swapped to)
+  lastCase.opened = true;
+  const otherEl = getCaseEl(lastCase.id);
+  if (otherEl) {
+    otherEl.classList.add('opening');
+    AudioEngine.briefcaseOpen();
+    spawnPixelParticles(otherEl);
+    await sleep(300);
+    otherEl.classList.remove('opening');
+    otherEl.classList.add('opened');
+    otherEl.textContent = formatMoney(lastCase.value);
+    otherEl.style.fontSize = 'clamp(0.5rem, 0.8vw, 0.7rem)';
+    updateValueBoard(lastCase.value);
+  }
+
+  if (lastCase.value >= 1000) { AudioEngine.highValueReveal(); screenShake(); vibrate(300); }
+  else { AudioEngine.lowValueReveal(); }
+
+  setMessage(`Case #${lastCase.id} held ${formatMoney(lastCase.value)}!`);
+  await sleep(2000);
+
+  // Reveal player's original case
+  const playerCase = state.cases.find(c => c.id === state.playerCaseId);
+  revealPlayerCase();
+  typewriterText(`Your original case #${state.playerCaseId} held ${formatMoney(playerCase.value)}.`);
+  await sleep(2500);
+
+  endGame(state.winnings, false, true);
+}
+
+async function onKeep() {
+  state.swapped = false;
+  state.dealTaken = false;
+  els.bankerOverlay.classList.remove('visible');
+  state.offerHistory.push({ round: state.currentRound + 1, offer: state.bankerOffer });
+  renderOfferBoard();
+
+  state.winnings = state.cases.find(c => c.id === state.playerCaseId).value;
+
+  // Reveal the other remaining case first
+  const lastCase = state.cases.find(c => !c.opened && c.id !== state.playerCaseId);
+  AudioEngine.drumRoll(2);
+  vibrate([50, 30, 80, 30, 120, 30, 200]); // building tension
+  typewriterText(MESSAGES.kept);
+  await sleep(2000);
+
+  if (lastCase) {
+    lastCase.opened = true;
+    const otherEl = getCaseEl(lastCase.id);
+    if (otherEl) {
+      otherEl.classList.add('opening');
+      AudioEngine.briefcaseOpen();
+      spawnPixelParticles(otherEl);
+      await sleep(300);
+      otherEl.classList.remove('opening');
+      otherEl.classList.add('opened');
+      otherEl.textContent = formatMoney(lastCase.value);
+      otherEl.style.fontSize = 'clamp(0.5rem, 0.8vw, 0.7rem)';
+      updateValueBoard(lastCase.value);
+    }
+
+    if (lastCase.value >= 1000) { AudioEngine.highValueReveal(); screenShake(); vibrate(300); }
+    else { AudioEngine.lowValueReveal(); }
+
+    setMessage(`Case #${lastCase.id} held ${formatMoney(lastCase.value)}!`);
+    await sleep(2000);
+  }
+
+  // Now reveal the player's case
+  const playerCase = state.cases.find(c => c.id === state.playerCaseId);
+  revealPlayerCase();
+  typewriterText(`Your case #${state.playerCaseId} held ${formatMoney(playerCase.value)}!`);
+  await sleep(2500);
+
+  endGame(state.winnings, false, false);
+}
+
+function startRevealPhase() {
+  state.phase = 'reveal';
+  state.clickLock = false;
+  state.hypotheticalRound = state.dealRound + 1;
+  state.casesOpenedInHypotheticalRound = 0;
+  els.roundInfo.textContent = 'Reveal the remaining cases!';
+  els.btnSkipReveal.classList.remove('hidden');
+
+  const unopened = state.cases.filter(c => !c.opened && c.id !== state.playerCaseId);
+  typewriterText(`DEAL for ${formatMoney(state.winnings)}! Open the remaining cases or skip to results.`);
+}
+
+async function skipReveal() {
+  if (state.phase !== 'reveal') return;
+  state.clickLock = true;
+  els.btnSkipReveal.classList.add('hidden');
+
+  const unopened = state.cases.filter(c => !c.opened && c.id !== state.playerCaseId);
+
+  // Rapidly reveal all remaining cases
+  for (const c of unopened) {
+    c.opened = true;
+    updateValueBoard(c.value);
+    checkHypotheticalRoundBoundary();
+
+    const el = getCaseEl(c.id);
+    if (el) {
+      el.classList.add('opened');
+      el.textContent = formatMoney(c.value);
+      el.style.fontSize = 'clamp(0.5rem, 0.8vw, 0.7rem)';
+      setTimeout(() => removeBriefcaseFromGrid(c.id), 200);
+    }
+    await sleep(150);
+  }
+
+  await sleep(600);
+
+  // Reveal player's case
+  const playerCase = state.cases.find(c => c.id === state.playerCaseId);
+  AudioEngine.drumRoll(2);
+  vibrate([50, 30, 80, 30, 120, 30, 200]); // building tension
+  await sleep(2000);
+  revealPlayerCase();
+  typewriterText(`All cases revealed! Your case #${state.playerCaseId} held ${formatMoney(playerCase.value)}.`);
+  await sleep(3000);
+  endGame(state.winnings, true);
+}
+
+async function revealCase(caseId) {
+  const caseData = state.cases.find(c => c.id === caseId);
+  if (!caseData || caseData.opened || caseId === state.playerCaseId) return;
+
+  caseData.opened = true;
+
+  const el = getCaseEl(caseId);
+  el.classList.add('opening');
+  AudioEngine.briefcaseOpen();
+  vibrate(50); // light tap on case open
+  spawnPixelParticles(el);
+
+  await sleep(300);
+  el.classList.remove('opening');
+  el.classList.add('opened');
+
+  const isHighValue = caseData.value >= 1000;
+  if (isHighValue) { AudioEngine.highValueReveal(); screenShake(); vibrate(300); }
+  else { AudioEngine.lowValueReveal(); }
+
+  updateValueBoard(caseData.value);
+  el.textContent = formatMoney(caseData.value);
+  el.style.fontSize = 'clamp(0.5rem, 0.8vw, 0.7rem)';
+
+  // Remove briefcase from grid after brief value display
+  setTimeout(() => removeBriefcaseFromGrid(caseId), 800);
+
+  const unopened = state.cases.filter(c => !c.opened && c.id !== state.playerCaseId);
+
+  if (unopened.length > 0) {
+    setMessage(`Case #${caseId}: ${formatMoney(caseData.value)}. ${unopened.length} case${unopened.length > 1 ? 's' : ''} left to reveal.`);
+    checkHypotheticalRoundBoundary();
+  } else {
+    // All other cases revealed — now reveal the player's case
+    els.btnSkipReveal.classList.add('hidden');
+    const playerCase = state.cases.find(c => c.id === state.playerCaseId);
+    await sleep(800);
+    AudioEngine.drumRoll(2);
+    vibrate([50, 30, 80, 30, 120, 30, 200]); // building tension
+    await sleep(2000);
+    revealPlayerCase();
+    typewriterText(`All cases revealed! Your case #${state.playerCaseId} held ${formatMoney(playerCase.value)}.`);
+    await sleep(3000);
+    endGame(state.winnings, true);
+  }
+}
+
+async function endGame(winnings, wasDeal = false, wasSwap = false) {
+  state.phase = 'gameOver';
+  AudioEngine.stopAmbience();
+
+  const playerCase = state.cases.find(c => c.id === state.playerCaseId);
+  const playerValue = playerCase.value;
+
+  if (winnings >= 100000) {
+    AudioEngine.bigWin();
+    vibrate([100, 50, 100, 50, 100, 50, 300]); // celebration burst
+    spawnConfetti();
+  } else if (winnings < 100) {
+    AudioEngine.smallWin();
+    vibrate(100);
+  } else {
+    AudioEngine.dealAccepted();
+    vibrate([150, 100, 150]); // double pulse
+  }
+
+  showScreen(els.gameOverScreen);
+
+  if (winnings >= 100000) {
+    els.gameOverTitle.textContent = 'JACKPOT!';
+  } else if (winnings >= 10000) {
+    els.gameOverTitle.textContent = 'Nice Win!';
+  } else {
+    els.gameOverTitle.textContent = 'Game Over';
+  }
+
+  els.winningsDisplay.textContent = formatMoney(winnings);
+
+  let details = '';
+  if (wasDeal) {
+    details = `You took the deal for ${formatMoney(winnings)}!\n`;
+    details += `Your case (#${state.playerCaseId}) held ${formatMoney(playerValue)}.`;
+    if (playerValue > winnings) {
+      details += `\nYou could have won ${formatMoney(playerValue - winnings)} more!`;
+    } else {
+      details += `\nGreat deal! You won ${formatMoney(winnings - playerValue)} more than your case!`;
+    }
+  } else {
+    const otherCase = state.cases.find(c => !c.opened && c.id !== state.playerCaseId);
+    if (state.swapped) {
+      details = `You swapped and won ${formatMoney(winnings)}!\n`;
+      details += `Your original case (#${state.playerCaseId}) held ${formatMoney(playerValue)}.`;
+    } else if (wasSwap === false && !wasDeal) {
+      details = `You kept your case and won ${formatMoney(winnings)}!\n`;
+      if (otherCase) details += `The other case held ${formatMoney(otherCase.value)}.`;
+    }
+  }
+  if (state.bestOffer > 0) {
+    details += `\nBest banker offer was ${formatMoney(state.bestOffer)}.`;
+  }
+
+  els.gameOverDetails.textContent = details;
+}
+
+function spawnConfetti() {
+  const colors = state.currentTheme === 'retro'
+    ? ['#00FFFF', '#FF00FF', '#39FF14', '#FFFF00', '#FF0044']
+    : ['#FFD700', '#FF6347', '#00CED1', '#FF69B4', '#7B68EE', '#FFA500'];
+
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + 'vw';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.borderRadius = state.currentTheme === 'retro' ? '0' : '50%';
+    piece.style.animation = `confetti-fall ${2 + Math.random() * 3}s linear forwards`;
+    piece.style.animationDelay = Math.random() * 1 + 's';
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 5000);
+  }
+}
+
+
+// ============================================
+// EVENT LISTENERS
+// ============================================
+els.btnStart.addEventListener('click', () => {
+  AudioEngine.init();
+  AudioEngine.titleJingle();
+  setTimeout(() => initGame(), 500);
+});
+
+els.btnPlayAgain.addEventListener('click', () => {
+  initGame();
+});
+
+els.btnMainMenu.addEventListener('click', () => {
+  AudioEngine.stopAmbience();
+  showScreen(els.titleScreen);
+  state.phase = 'title';
+});
+
+els.btnDeal.addEventListener('click', onDeal);
+els.btnNoDeal.addEventListener('click', onNoDeal);
+els.btnSwap.addEventListener('click', onSwap);
+els.btnKeep.addEventListener('click', onKeep);
+els.btnSkipReveal.addEventListener('click', skipReveal);
+
+els.volumeBtn.addEventListener('click', () => {
+  AudioEngine.init();
+  const muted = AudioEngine.toggleMute();
+  els.volumeBtn.innerHTML = muted ? '&#x1f507;' : '&#x1f50a;';
+});
+
+const confirmExitOverlay = $('confirm-exit-overlay');
+
+els.exitMenuBtn.addEventListener('click', () => {
+  if (state.phase === 'title' || state.phase === 'gameOver') return;
+  confirmExitOverlay.classList.add('visible');
+});
+
+$('confirm-exit-cancel').addEventListener('click', () => {
+  confirmExitOverlay.classList.remove('visible');
+});
+
+$('confirm-exit-yes').addEventListener('click', () => {
+  confirmExitOverlay.classList.remove('visible');
+  AudioEngine.stopAmbience();
+  els.bankerOverlay.classList.remove('visible');
+  state.clickLock = false;
+  state.phase = 'title';
+  if (state.typewriterTimer) { clearInterval(state.typewriterTimer); state.typewriterTimer = null; }
+  showScreen(els.titleScreen);
+});
+
+els.themeToggleBtn.addEventListener('click', () => {
+  setTheme(state.currentTheme === 'classic' ? 'retro' : 'classic');
+});
+
+els.offerToggleBtn.addEventListener('click', () => {
+  const expanded = els.offerBoard.classList.toggle('offer-expanded');
+  els.offerToggleBtn.textContent = expanded ? 'Offers ▲' : 'Offers ▼';
+});
+
+// Add hover sounds to all buttons
+document.querySelectorAll('.btn, .theme-btn').forEach(btn => {
+  btn.addEventListener('mouseenter', () => AudioEngine.buttonHover());
+});
+
+
+// Easter egg: Konami Code → forces next game into a special mode
+(() => {
+  const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let pos = 0;
+  document.addEventListener('keydown', (e) => {
+    if (e.key === KONAMI[pos]) {
+      pos++;
+      if (pos === KONAMI.length) {
+        pos = 0;
+        state.forceSpecialMode = true;
+        AudioEngine.init();
+        AudioEngine.bigWin();
+        vibrate([100, 50, 100, 50, 100, 50, 300]); // Easter egg activated
+        // Flash effect
+        const flash = document.createElement('div');
+        flash.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;pointer-events:none;';
+        flash.style.background = state.currentTheme === 'retro'
+          ? 'rgba(255,0,255,0.3)' : 'rgba(255,215,0,0.3)';
+        document.body.appendChild(flash);
+        flash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800 });
+        setTimeout(() => flash.remove(), 800);
+      }
+    } else {
+      pos = e.key === KONAMI[0] ? 1 : 0;
+    }
+  });
+})();
+
+// Easter egg: Tap game logo 7 times quickly → forces next game into a special mode
+(() => {
+  let tapCount = 0;
+  let tapTimer = null;
+  const TAPS_NEEDED = 7;
+  const WINDOW_MS = 3000;
+
+  function onLogoTap() {
+    tapCount++;
+    if (tapTimer) clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { tapCount = 0; }, WINDOW_MS);
+
+    if (tapCount >= TAPS_NEEDED) {
+      tapCount = 0;
+      clearTimeout(tapTimer);
+      if (state.forceSpecialMode) return; // already active
+      state.forceSpecialMode = true;
+      AudioEngine.init();
+      AudioEngine.bigWin();
+      vibrate([100, 50, 100, 50, 100, 50, 300]); // Easter egg activated
+      const flash = document.createElement('div');
+      flash.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;pointer-events:none;';
+      flash.style.background = state.currentTheme === 'retro'
+        ? 'rgba(255,0,255,0.3)' : 'rgba(255,215,0,0.3)';
+      document.body.appendChild(flash);
+      flash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800 });
+      setTimeout(() => flash.remove(), 800);
+    }
+  }
+
+  document.querySelectorAll('.game-logo, .ingame-logo').forEach(el => {
+    el.addEventListener('click', onLogoTap);
+  });
+})();
+
+// iOS Safari audio unlock on first user interaction
+['touchstart', 'touchend', 'click'].forEach(evt => {
+  document.addEventListener(evt, () => AudioEngine.init(), { once: true });
+});
+
+
+// ============================================
+// INIT
+// ============================================
+setTheme(state.currentTheme);
+</script>
+
+</body>
+</html>
